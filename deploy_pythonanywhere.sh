@@ -33,7 +33,7 @@ for dossier in "$SAUVEGARDES"/*/; do
     fi
 done
 # Place pour la nouvelle : on ne garde que les GARDER-1 plus récentes
-ls -1d "$SAUVEGARDES"/*/ 2>/dev/null | sort -r | tail -n +"$GARDER" | xargs -r rm -rf   # noms = dates
+{ ls -1d "$SAUVEGARDES"/*/ 2>/dev/null || true; } | sort -r | tail -n +"$GARDER" | xargs -r rm -rf   # noms = dates (aucune sauvegarde : rien à faire)
 
 echo "→ Sauvegarde dans $SAUVEGARDE"
 echec_sauvegarde() {
