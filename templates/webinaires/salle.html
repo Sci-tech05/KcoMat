@@ -101,7 +101,7 @@
 </section>
 
 <script>
-  // Chat de la salle : relevé des nouveaux messages toutes les 4 s (15 s si l'onglet est en arrière-plan)
+  // Chat de la salle : relevé des nouveaux messages toutes les 6 s (15 s si l'onglet est en arrière-plan)
   (function () {
     var boite = document.getElementById('wb-chat');
     if (!boite) { return; }
@@ -111,7 +111,7 @@
     var champ = document.getElementById('wb-chat-texte');
     var erreur = document.getElementById('wb-chat-erreur');
     var animateur = boite.dataset.animateur === '1';
-    var dernier = 0, delai = 4000, minuterie = null, premier = true;
+    var dernier = 0, delai = 6000, minuterie = null, premier = true;
 
     function montrerErreur(texte) { erreur.textContent = texte || ''; erreur.hidden = !texte; }
     function enBas() { return liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60; }
@@ -172,7 +172,7 @@
             champ.disabled = true;
             champ.placeholder = 'Le chat est fermé : la séance est terminée.';
           }
-          delai = document.hidden ? 15000 : 4000;
+          delai = document.hidden ? 15000 : 6000;
         })
         .catch(function () { delai = Math.min(delai * 2, 30000); })
         .then(function () { minuterie = setTimeout(relever, delai); });
