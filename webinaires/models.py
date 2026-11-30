@@ -1,9 +1,7 @@
 import re
 import secrets
-import uuid
 from datetime import timedelta
 
-from django.conf import settings
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.db import models
@@ -21,6 +19,8 @@ PROLONGATION_SALLE = timedelta(minutes=30)  # la salle reste ouverte si la séan
 YOUTUBE_ID = re.compile(r'[A-Za-z0-9_-]{11}')
 YOUTUBE_LIEN = re.compile(r'(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|live/|embed/|shorts/)|youtu\.be/)'
                           r'([A-Za-z0-9_-]{11})')
+TWITCH_CHAINE = re.compile(r'[A-Za-z0-9_]{3,25}')
+TWITCH_LIEN = re.compile(r'^(?:https?://)?(?:www\.|m\.)?twitch\.tv/([A-Za-z0-9_]{3,25})/?(?:[?#].*)?$', re.IGNORECASE)
 
 # Thème : libellé, icône (partials/icon.html), dégradé de la couverture
 THEMES = {
@@ -75,10 +75,12 @@ class Webinaire(models.Model):
                                 help_text="Publier envoie aussitôt une notification aux abonnés du site.")
     youtube_direct = models.CharField(
         "Direct YouTube", max_length=200, blank=True,
-        help_text="Lien du direct YouTube (youtube.com/live/…, youtu.be/…, watch?v=…). Renseigné, il est diffusé dans la "
-                  "salle du site pour tous les inscrits, sans limite de nombre ; la visio Jitsi reste réservée à "
-                  "l'animation et aux personnes qui veulent prendre la parole.")
-    salle_jitsi = models.CharField("Salle de visioconférence", max_length=120, blank=True, editable=False)
+        help_text="Lien du direct YouTube (youtube.com/live/…, youtu.be/…, watch?v=…). Les inscrits le suivent dans la "
+                  "salle du site, sans limite de nombre.")
+    twitch_direct = models.CharField(
+        "Direct Twitch", max_length=200, blank=True,
+        help_text="À la place de YouTube : lien de votre chaîne Twitch (https://www.twitch.tv/nomdelachaine) ou son nom. "
+                  "Le direct de la chaîne est diffusé dans la salle du site.")
     rappel_envoye_le = models.DateTimeField("Rappel envoyé le", null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -100,8 +102,6 @@ class Webinaire(models.Model):
             while Webinaire.objects.filter(slug=slug).exclude(pk=self.pk).exists():
                 slug, n = f"{base}-{n}", n + 1
             self.slug = slug
-        if not self.salle_jitsi:
-            self.salle_jitsi = f"kcomat-webinaire-{slugify(self.titre)[:40] or 'live'}-{uuid.uuid4().hex[:8]}"
         super().save(*args, **kwargs)
 
     def clean(self):
@@ -110,6 +110,12 @@ class Webinaire(models.Model):
         if self.youtube_direct and not self.youtube_id:
             raise ValidationError({'youtube_direct': "Lien YouTube non reconnu : copiez l'adresse du direct "
                                                      "(par exemple https://youtube.com/live/XXXXXXXXXXX)."})
+        if self.twitch_direct and not self.twitch_chaine:
+            raise ValidationError({'twitch_direct': "Lien Twitch non reconnu : indiquez l'adresse de la chaîne "
+                                                    "(par exemple https://www.twitch.tv/nomdelachaine)."})
+        if self.youtube_direct and self.twitch_direct:
+            raise ValidationError({'twitch_direct': "Choisissez un seul moyen de diffusion : videz le champ YouTube "
+                                                    "ou le champ Twitch."})
 
     def get_absolute_url(self):
         return reverse('webinaires:detail', args=[self.slug])
@@ -199,9 +205,25 @@ class Webinaire(models.Model):
         trouve = YOUTUBE_LIEN.search(valeur)
         return trouve.group(1) if trouve else ''
 
-    def get_salle_url(self):
-        base_url = (getattr(settings, 'JITSI_BASE_URL', '') or '').rstrip('/')
-        return f"{base_url}/{self.salle_jitsi}" if base_url and self.salle_jitsi else ''
+    @property
+    def twitch_chaine(self):
+        """Nom de la chaîne Twitch, quel que soit le format saisi (lien ou nom seul)."""
+        valeur = (self.twitch_direct or '').strip().lstrip('@')
+        if TWITCH_CHAINE.fullmatch(valeur):
+            return valeur.lower()
+        trouve = TWITCH_LIEN.match(valeur)
+        if trouve and trouve.group(1).lower() not in ('videos', 'directory', 'search', 'settings', 'p'):
+            return trouve.group(1).lower()
+        return ''
+
+    @property
+    def diffusion(self):
+        """'youtube', 'twitch' ou '' (direct pas encore renseigné)."""
+        if self.youtube_id:
+            return 'youtube'
+        if self.twitch_chaine:
+            return 'twitch'
+        return ''
 
 
 def _code_verification():

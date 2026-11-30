@@ -1,5 +1,4 @@
 import logging
-from urllib.parse import urlparse
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -121,20 +120,6 @@ def inscrire(request, slug):
     return redirect(page)
 
 
-def _jitsi(webinaire, user, participation):
-    url = webinaire.get_salle_url()
-    parsed = urlparse(url)
-    nom = (participation.nom_complet if participation else '') or user.get_full_name() or user.username
-    return {
-        'meet_url': url,
-        'jitsi_domain': parsed.netloc,
-        'jitsi_external_api_url': f"{parsed.scheme or 'https'}://{parsed.netloc}/external_api.js" if parsed.netloc else '',
-        'jitsi_room_name': parsed.path.lstrip('/'),
-        'jitsi_display_name': f"{nom} (KcoMat)" if user.is_staff else nom,
-        'jitsi_user_email': user.email or '',
-    }
-
-
 @login_required
 def salle(request, slug):
     webinaire = _webinaire_visible(request, slug)
@@ -160,24 +145,17 @@ def salle(request, slug):
     if participation and participation.rejoint_le is None:
         ParticipationWebinaire.objects.filter(pk=participation.pk, rejoint_le__isnull=True).update(rejoint_le=timezone.now())
 
-    payload = _jitsi(webinaire, request.user, participation)
-    youtube_id = webinaire.youtube_id
-    if not payload['jitsi_domain'] and not youtube_id:
-        messages.error(request, "La salle de visioconférence n'est pas configurée. Contactez-nous.")
-        return redirect(page)
-    response = render(request, 'webinaires/salle.html', {
+    return render(request, 'webinaires/salle.html', {
         'webinaire': webinaire,
         'etat': webinaire.statut(),
         'animateur': animateur,
         'title': f"En direct — {webinaire.titre}",
-        'youtube_id': youtube_id,
-        # le chat YouTube intégré n'accepte que le domaine de la page qui l'affiche
-        'youtube_chat_domaine': request.get_host().split(':')[0],
-        **payload,
+        'diffusion': webinaire.diffusion,
+        'youtube_id': webinaire.youtube_id,
+        'twitch_chaine': webinaire.twitch_chaine,
+        # les lecteurs et chats intégrés (YouTube, Twitch) n'acceptent que le domaine de la page qui les affiche
+        'domaine': request.get_host().split(':')[0],
     })
-    if payload['jitsi_domain']:     # Content-Security-Policy : script et cadre Jitsi de cette salle
-        response.csp_origines = [f"https://{payload['jitsi_domain']}"]
-    return response
 
 
 def agenda(request, slug):

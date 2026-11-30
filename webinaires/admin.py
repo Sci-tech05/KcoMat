@@ -85,11 +85,12 @@ class WebinaireAdmin(admin.ModelAdmin):
         }),
         ('Publication', {'fields': ('actif',)}),
         ('Séance en ligne', {
-            'description': "Entrez dans la salle quelques minutes avant les participants : la première personne connectée "
-                           "devient modératrice de la visioconférence. Au-delà d'une trentaine de participants, la visio "
-                           "seule sature : lancez un direct sur la chaîne YouTube KcoMat (YouTube Studio → Passer en direct, "
-                           "webcam ou OBS) et collez son lien ci-dessous ; les inscrits le suivent dans la salle du site.",
-            'fields': ('youtube_direct', 'salle_animateur', 'rappel_envoye_le'),
+            'description': "Choisissez UN moyen de diffusion. YouTube : YouTube Studio → Créer → Passer au direct "
+                           "(webcam ou OBS), puis collez le lien du direct. Twitch : lancez le direct sur votre chaîne "
+                           "(Twitch Studio, OBS ou l'application) et collez l'adresse de la chaîne. Les inscrits suivent le "
+                           "direct dans la salle du site, sans limite de nombre ; le lien peut être ajouté au dernier moment, "
+                           "la salle se met à jour toute seule.",
+            'fields': ('youtube_direct', 'twitch_direct', 'salle_animateur', 'rappel_envoye_le'),
         }),
     )
     inlines = [ParticipationInline]
@@ -129,9 +130,11 @@ class WebinaireAdmin(admin.ModelAdmin):
     def salle_animateur(self, obj):
         if not obj.pk:
             return "Enregistrez le webinaire pour créer la salle."
-        return format_html('<a class="btn btn-sm btn-primary" href="{}" target="_blank">Entrer dans la salle</a>'
+        diffusion = {'youtube': 'Direct YouTube', 'twitch': f"Direct Twitch ({obj.twitch_chaine})"}.get(
+            obj.diffusion, 'Aucun direct renseigné pour le moment')
+        return format_html('<a class="btn btn-sm btn-primary" href="{}" target="_blank">Voir la salle</a>'
                            '<span style="margin-left:.6rem;color:#64748B">{}</span>',
-                           reverse('webinaires:salle', args=[obj.slug]), obj.get_salle_url())
+                           reverse('webinaires:salle', args=[obj.slug]), diffusion)
 
     @admin.action(description="Publier les webinaires sélectionnés (prévient les abonnés)")
     def publier(self, request, queryset):

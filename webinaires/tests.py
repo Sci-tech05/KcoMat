@@ -17,7 +17,7 @@ from .models import ParticipationWebinaire, Webinaire
 from .rappels import envoyer_rappels_dus, verifier_rappels
 
 PUSH = dict(VAPID_PUBLIC_KEY='cle-publique', VAPID_PRIVATE_KEY='cle-privee', PUSH_ASYNC=False,
-            JITSI_BASE_URL='https://framatalk.org', EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+            EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 
 
 def creer_webinaire(debut_dans, duree=90, **extra):
@@ -42,7 +42,6 @@ class CalendrierTests(TestCase):
         self.assertTrue(w.salle_ouverte(w.date_fin + timedelta(minutes=29)))
         self.assertFalse(w.salle_ouverte(w.date_fin + timedelta(minutes=31)))
         self.assertEqual(w.duree, '1 h 30')
-        self.assertTrue(w.salle_jitsi.startswith('kcomat-webinaire-'))
 
     def test_lien_youtube_quel_que_soit_le_format(self):
         w = creer_webinaire(timedelta(days=1))
@@ -52,6 +51,21 @@ class CalendrierTests(TestCase):
             self.assertEqual(w.youtube_id, 'AbCdEfGhI_0', lien)
         w.youtube_direct = 'https://exemple.com/video'
         self.assertEqual(w.youtube_id, '')
+
+    def test_chaine_twitch_quel_que_soit_le_format(self):
+        w = creer_webinaire(timedelta(days=1))
+        for lien in ('https://www.twitch.tv/KcoMat_Live', 'twitch.tv/kcomat_live/', 'https://m.twitch.tv/kcomat_live?x=1',
+                     'kcomat_live', '@KcoMat_Live'):
+            w.twitch_direct = lien
+            self.assertEqual(w.twitch_chaine, 'kcomat_live', lien)
+        for invalide in ('https://www.twitch.tv/videos/123', 'https://exemple.com/kcomat'):
+            w.twitch_direct = invalide
+            self.assertEqual(w.twitch_chaine, '', invalide)
+            with self.assertRaises(ValidationError):
+                w.full_clean()
+        w.twitch_direct, w.youtube_direct = 'kcomat_live', 'https://youtu.be/AbCdEfGhI_0'
+        with self.assertRaises(ValidationError):   # un seul moyen de diffusion
+            w.full_clean()
         with self.assertRaises(ValidationError):
             w.clean()
 
@@ -124,9 +138,21 @@ class ParcoursTests(TestCase):
         self.user.first_name, self.user.last_name = 'Awa', 'Dossou'
         self.user.save()
         r = self.client.get(salle)
-        self.assertContains(r, 'framatalk.org/external_api.js')
-        self.assertContains(r, w.salle_jitsi)
+        # direct pas encore renseigné : page d'attente qui se recharge
+        self.assertContains(r, 'Le direct va bientôt commencer')
+        self.assertNotContains(r, 'framatalk')
         self.assertIsNotNone(ParticipationWebinaire.objects.get(webinaire=w, utilisateur=self.user).rejoint_le)
+
+    def test_salle_avec_direct_twitch(self, webpush):
+        w = creer_webinaire(timedelta(minutes=5), twitch_direct='https://www.twitch.tv/kcomat_live')
+        ParticipationWebinaire.objects.create(webinaire=w, utilisateur=self.user, prenom='Awa', nom='DOSSOU',
+                                              email='awa@example.com')
+        self.client.force_login(self.user)
+        r = self.client.get(reverse('webinaires:salle', args=[w.slug]))
+        self.assertContains(r, 'player.twitch.tv/?channel=kcomat_live&parent=testserver')
+        self.assertContains(r, 'twitch.tv/embed/kcomat_live/chat?parent=testserver')
+        self.assertNotContains(r, 'youtube-nocookie.com/embed')
+        self.assertIn('https://player.twitch.tv', r['Content-Security-Policy'])
 
     def test_salle_avec_direct_youtube_sans_limite_de_places(self, webpush):
         # webinaire complet : l'inscrit entre quand même, et suit le direct ; la visio n'est chargée qu'à la demande
@@ -138,9 +164,6 @@ class ParcoursTests(TestCase):
         r = self.client.get(reverse('webinaires:salle', args=[w.slug]))
         self.assertContains(r, 'youtube-nocookie.com/embed/AbCdEfGhI_0')
         self.assertContains(r, 'live_chat?v=AbCdEfGhI_0&embed_domain=testserver')
-        self.assertContains(r, 'Prendre la parole')
-        self.assertContains(r, '<div id="wb-salle" class="mt-3 rounded-3xl border border-white/10 bg-slate-900/60 p-2 sm:p-3 shadow-2xl" hidden>', html=False)
-        self.assertNotContains(r, '<script src="https://framatalk.org/external_api.js"')
         self.assertIsNotNone(ParticipationWebinaire.objects.get(webinaire=w, utilisateur=self.user).rejoint_le)
 
     def test_attestation_pour_les_presents_apres_la_fin(self, webpush):

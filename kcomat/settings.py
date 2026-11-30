@@ -307,7 +307,7 @@ ADMIN_2FA_MAX_CODES_PER_HOUR = config('ADMIN_2FA_MAX_CODES_PER_HOUR', default=6,
 # Content-Security-Policy (core.middleware.ContentSecurityPolicyMiddleware).
 # 'unsafe-inline' / 'unsafe-eval' restent nécessaires (scripts en ligne des gabarits, Alpine.js),
 # mais seules les origines listées peuvent fournir scripts, cadres et polices.
-# Les salles Jitsi ajoutent leur propre domaine à la volée (attribut csp_origines de la réponse).
+# Les salles Jitsi des formations ajoutent leur propre domaine à la volée (attribut csp_origines de la réponse).
 # CSP_REPORT_ONLY=True : le navigateur signale les blocages dans la console sans rien bloquer.
 CSP_REPORT_ONLY = env_bool('CSP_REPORT_ONLY', default=False)
 CSP_DIRECTIVES = {
@@ -320,6 +320,7 @@ CSP_DIRECTIVES = {
     'connect-src': ["'self'"],
     'frame-src': [
         'https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://www.tiktok.com',
+        'https://player.twitch.tv', 'https://www.twitch.tv',
         'https://maps.google.com', 'https://www.google.com',
         'https://checkout.fedapay.com', 'https://sandbox-checkout.fedapay.com',
     ],
