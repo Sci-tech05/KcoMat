@@ -4,7 +4,8 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError
 from django.db.models import Count
-from django.http import HttpResponse
+from django.core.cache import cache
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -14,7 +15,7 @@ from core.doublons import trouver_doublon
 
 from .attestation import reponse_pdf
 from .forms import InscriptionWebinaireForm
-from .models import ParticipationWebinaire, Webinaire
+from .models import MessageChat, ParticipationWebinaire, Webinaire
 from .rappels import confirmer_en_tache_de_fond, invitation_ics
 
 logger = logging.getLogger(__name__)
@@ -178,6 +179,80 @@ def salle(request, slug):
         # les lecteurs et chats intégrés (YouTube, Twitch) n'acceptent que le domaine de la page qui les affiche
         'domaine': request.get_host().split(':')[0],
     })
+
+
+# ------------------------------------------------------------------ chat de la salle
+# Les navigateurs interrogent le site toutes les quelques secondes (pas de WebSocket sur PythonAnywhere) :
+# chaque requête ne lit que les messages postérieurs au dernier reçu, en 2 à 3 petites requêtes SQL.
+CHAT_HISTORIQUE = 100        # messages chargés à l'entrée dans la salle
+CHAT_INTERVALLE_ENVOI = 3    # secondes minimum entre deux messages d'une même personne
+
+
+def _acces_chat(request, slug):
+    """(webinaire, participation) si l'utilisateur peut lire le chat, sinon (None, None)."""
+    qs = Webinaire.objects.all() if request.user.is_staff else Webinaire.objects.publies()
+    webinaire = qs.filter(slug=slug).only('pk', 'slug', 'date_debut', 'date_fin').first()
+    if webinaire is None:
+        return None, None
+    participation = ParticipationWebinaire.objects.filter(webinaire=webinaire, utilisateur=request.user).first()
+    if participation is None and not request.user.is_staff:
+        return None, None
+    return webinaire, participation
+
+
+def _message_json(message):
+    return {'id': message.pk, 'nom': message.nom, 'texte': message.texte, 'animateur': message.animateur,
+            'heure': timezone.localtime(message.cree_le).strftime('%H:%M')}
+
+
+@login_required
+def chat_messages(request, slug):
+    webinaire, _ = _acces_chat(request, slug)
+    if webinaire is None:
+        return JsonResponse({'erreur': "Accès réservé aux inscrits."}, status=403)
+    try:
+        apres = max(int(request.GET.get('apres', 0)), 0)
+    except ValueError:
+        apres = 0
+    visibles = MessageChat.objects.filter(webinaire=webinaire, masque=False)
+    if apres:
+        nouveaux = list(visibles.filter(pk__gt=apres)[:CHAT_HISTORIQUE])
+    else:
+        nouveaux = list(visibles.order_by('-pk')[:CHAT_HISTORIQUE])[::-1]
+    # messages masqués par l'animateur parmi ceux déjà affichés : retirés chez tout le monde
+    masques = list(MessageChat.objects.filter(webinaire=webinaire, masque=True, pk__lte=apres)
+                   .order_by('-pk').values_list('pk', flat=True)[:CHAT_HISTORIQUE]) if apres else []
+    return JsonResponse({'messages': [_message_json(m) for m in nouveaux], 'masques': masques,
+                         'ouvert': request.user.is_staff or webinaire.salle_ouverte()})
+
+
+@login_required
+@require_POST
+def chat_envoyer(request, slug):
+    webinaire, participation = _acces_chat(request, slug)
+    if webinaire is None:
+        return JsonResponse({'erreur': "Accès réservé aux inscrits."}, status=403)
+    if not request.user.is_staff and not webinaire.salle_ouverte():
+        return JsonResponse({'erreur': "Le chat est fermé : la séance est terminée."}, status=400)
+    texte = ' '.join((request.POST.get('texte') or '').split())[:MessageChat.TAILLE_MAX]
+    if not texte:
+        return JsonResponse({'erreur': "Écrivez votre message."}, status=400)
+    cle = f"webinaire-chat-{request.user.pk}"
+    if not cache.add(cle, 1, CHAT_INTERVALLE_ENVOI):
+        return JsonResponse({'erreur': "Patientez quelques secondes avant d'envoyer un autre message."}, status=429)
+    nom = (participation.nom_complet if participation else '') or request.user.get_full_name() or request.user.username
+    message = MessageChat.objects.create(webinaire=webinaire, auteur=request.user, nom=nom[:120], texte=texte,
+                                         animateur=request.user.is_staff)
+    return JsonResponse({'message': _message_json(message)})
+
+
+@login_required
+@require_POST
+def chat_masquer(request, slug, pk):
+    if not request.user.is_staff:
+        return JsonResponse({'erreur': "Réservé à l'animateur."}, status=403)
+    MessageChat.objects.filter(webinaire__slug=slug, pk=pk).update(masque=True)
+    return JsonResponse({'ok': True})
 
 
 def agenda(request, slug):

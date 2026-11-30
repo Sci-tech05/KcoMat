@@ -281,3 +281,25 @@ class ParticipationWebinaire(RelancePaiementMixin):
 
     def attestation_disponible(self, maintenant=None):
         return self.a_participe and self.attestation_reglee and self.webinaire.statut(maintenant) == 'termine'
+
+
+class MessageChat(models.Model):
+    """Message du chat de la salle : écrit par un inscrit (ou l'animateur) connecté au site."""
+    TAILLE_MAX = 500
+
+    webinaire = models.ForeignKey(Webinaire, on_delete=models.CASCADE, related_name='messages_chat')
+    auteur = models.ForeignKey(User, on_delete=models.CASCADE, related_name='messages_webinaires')
+    nom = models.CharField("Nom affiché", max_length=120)
+    texte = models.TextField(max_length=TAILLE_MAX)
+    animateur = models.BooleanField(default=False)
+    masque = models.BooleanField("Masqué", default=False,
+                                 help_text="Un message masqué disparaît du chat de tous les participants.")
+    cree_le = models.DateTimeField("Envoyé le", auto_now_add=True)
+
+    class Meta:
+        ordering = ['pk']
+        verbose_name = "Message du chat"
+        verbose_name_plural = "Messages du chat"
+
+    def __str__(self):
+        return f"{self.nom} : {self.texte[:60]}"

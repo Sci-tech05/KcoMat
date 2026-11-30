@@ -15,7 +15,7 @@ from notifications.push import notifier_publication
 from .attestation import reponse_pdf
 from .catalogue import CATALOGUE, HEURE_DEBUT, HEURE_FIN, charger_catalogue
 from .forms import WebinaireAdminForm
-from .models import ParticipationWebinaire, Webinaire
+from .models import MessageChat, ParticipationWebinaire, Webinaire
 from .rappels import envoyer_rappel
 
 STATUTS = {
@@ -267,3 +267,15 @@ class ParticipationWebinaireAdmin(admin.ModelAdmin):
     def attestation_view(self, request, pk):
         participation = get_object_or_404(ParticipationWebinaire.objects.select_related('webinaire'), pk=pk)
         return reponse_pdf(participation, telechargement=False)
+
+
+@admin.register(MessageChat)
+class MessageChatAdmin(admin.ModelAdmin):
+    list_display = ['cree_le', 'webinaire', 'nom', 'texte', 'animateur', 'masque']
+    list_editable = ['masque']
+    list_filter = ['masque', 'animateur', 'webinaire']
+    search_fields = ['nom', 'texte']
+    readonly_fields = ['webinaire', 'auteur', 'nom', 'texte', 'animateur', 'cree_le']
+
+    def has_add_permission(self, request):
+        return False

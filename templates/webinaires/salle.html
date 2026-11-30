@@ -43,10 +43,9 @@
       </div>
     </div>
 
-    {% if diffusion %}
-    <div id="wb-direct" class="mt-5">
-     <div class="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
-      <div class="rounded-3xl border border-white/10 bg-slate-900/60 p-2 sm:p-3 shadow-2xl">
+    <div class="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {% if diffusion %}
+      <div id="wb-direct" class="rounded-3xl border border-white/10 bg-slate-900/60 p-2 sm:p-3 shadow-2xl">
         <div class="relative w-full overflow-hidden rounded-2xl bg-slate-950" style="aspect-ratio:16/9">
           {% if diffusion == 'youtube' %}
           <iframe class="absolute inset-0 h-full w-full" src="https://www.youtube-nocookie.com/embed/{{ youtube_id }}?autoplay=1&rel=0&playsinline=1"
@@ -58,32 +57,148 @@
         </div>
         <p class="mt-2 px-1 text-xs text-slate-400">Le direct ne démarre pas ? Rechargez la page quelques instants après l'heure de début, ou utilisez « Ouvrir sur {% if diffusion == 'youtube' %}YouTube{% else %}Twitch{% endif %} ».</p>
       </div>
-      <div class="hidden lg:block rounded-3xl border border-white/10 bg-slate-900/60 p-2 shadow-2xl">
-        {% if diffusion == 'youtube' %}
-        <iframe class="h-full min-h-[420px] w-full rounded-2xl bg-white" title="Questions et discussion"
-                src="https://www.youtube.com/live_chat?v={{ youtube_id }}&embed_domain={{ domaine|urlencode }}"></iframe>
-        {% else %}
-        <iframe class="h-full min-h-[420px] w-full rounded-2xl bg-slate-950" title="Questions et discussion"
-                src="https://www.twitch.tv/embed/{{ twitch_chaine|urlencode }}/chat?parent={{ domaine|urlencode }}&darkpopout"></iframe>
-        {% endif %}
+      {% else %}
+      <div id="wb-attente" class="flex flex-col justify-center rounded-3xl border border-white/10 bg-slate-900/60 p-8 sm:p-12 text-center shadow-2xl">
+        <p class="text-lg sm:text-xl font-bold text-white">Le direct va bientôt commencer</p>
+        <p class="mt-2 text-sm text-slate-300">{% if animateur %}Renseignez le lien du direct YouTube ou de la chaîne Twitch dans l'administration du webinaire : il s'affichera ici pour tous les inscrits.{% else %}Restez sur cette page : le direct apparaîtra dès son lancement. En attendant, vous pouvez écrire dans le chat.{% endif %}</p>
       </div>
-     </div>
+      {% endif %}
+
+      <div id="wb-chat" class="flex h-[440px] lg:h-auto lg:min-h-[460px] flex-col rounded-3xl border border-white/10 bg-slate-900/60 p-3 shadow-2xl"
+           data-url="{% url 'webinaires:chat_messages' w.slug %}" data-envoi="{% url 'webinaires:chat_envoyer' w.slug %}"
+           data-masquer="{% url 'webinaires:chat_masquer' w.slug 0 %}" data-animateur="{% if animateur %}1{% endif %}">
+        <p class="flex items-center gap-2 px-1 pb-2 text-sm font-bold text-white border-b border-white/10">
+          {% include 'partials/icon.html' with name='message' class='w-4 h-4 text-sky-300' %}Questions et discussion
+        </p>
+        <div id="wb-chat-liste" class="flex-1 min-h-0 overflow-y-auto py-2 pr-1 space-y-2 text-sm" aria-live="polite">
+          <p id="wb-chat-vide" class="px-1 text-xs text-slate-400">Aucun message pour le moment. Posez la première question !</p>
+        </div>
+        <form id="wb-chat-form" class="mt-2 flex gap-2 border-t border-white/10 pt-2" autocomplete="off">
+          {% csrf_token %}
+          <input id="wb-chat-texte" name="texte" type="text" maxlength="500" required placeholder="Votre message…"
+                 class="min-w-0 flex-1 rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-sm text-white placeholder-slate-400 outline-none focus:border-sky-400">
+          <button type="submit" class="wb-btn wb-btn--primary wb-btn--sm">Envoyer</button>
+        </form>
+        <p id="wb-chat-erreur" class="mt-1 px-1 text-xs text-rose-300" hidden></p>
+      </div>
     </div>
-    {% else %}
-    <div id="wb-attente" class="mt-5 rounded-3xl border border-white/10 bg-slate-900/60 p-8 sm:p-12 text-center shadow-2xl">
-      <p class="text-lg sm:text-xl font-bold text-white">Le direct va bientôt commencer</p>
-      <p class="mt-2 text-sm text-slate-300">{% if animateur %}Renseignez le lien du direct YouTube ou de la chaîne Twitch dans l'administration du webinaire : il s'affichera ici pour tous les inscrits.{% else %}Restez sur cette page : elle se recharge toute seule et le direct apparaîtra dès son lancement.{% endif %}</p>
-    </div>
-    <script>setTimeout(function () { window.location.reload(); }, 30000);</script>
+    {% if not diffusion %}
+    <script>
+      // Page d'attente : rechargement toutes les 30 s pour afficher le direct, sauf si un message est en cours d'écriture
+      setInterval(function () {
+        var champ = document.getElementById('wb-chat-texte');
+        if (!champ || (!champ.value && document.activeElement !== champ)) { window.location.reload(); }
+      }, 30000);
+    </script>
     {% endif %}
 
     <div class="mt-5 grid gap-3 sm:grid-cols-3 text-sm text-slate-300">
       <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='user-check' class='w-5 h-5 flex-shrink-0 text-emerald-300' %}<span>Votre présence est enregistrée : votre attestation sera téléchargeable sur la page du webinaire dès {{ w.date_fin|date:"H:i" }}.</span></p>
-      <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='message' class='w-5 h-5 flex-shrink-0 text-sky-300' %}<span>Posez vos questions dans le chat du direct ({% if diffusion == 'twitch' %}compte Twitch{% else %}compte Google{% endif %}) : l'intervenant y répond en fin de séance.</span></p>
+      <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='message' class='w-5 h-5 flex-shrink-0 text-sky-300' %}<span>Posez vos questions dans le chat de la salle, sans autre compte que celui du site : l'intervenant y répond en fin de séance.</span></p>
       <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='wifi' class='w-5 h-5 flex-shrink-0 text-amber-300' %}<span>Connexion faible ? Baissez la qualité de la vidéo dans le lecteur (roue dentée) pour garder un son fluide.</span></p>
     </div>
   </div>
 </section>
 
+<script>
+  // Chat de la salle : relevé des nouveaux messages toutes les 4 s (15 s si l'onglet est en arrière-plan)
+  (function () {
+    var boite = document.getElementById('wb-chat');
+    if (!boite) { return; }
+    var liste = document.getElementById('wb-chat-liste');
+    var vide = document.getElementById('wb-chat-vide');
+    var form = document.getElementById('wb-chat-form');
+    var champ = document.getElementById('wb-chat-texte');
+    var erreur = document.getElementById('wb-chat-erreur');
+    var animateur = boite.dataset.animateur === '1';
+    var dernier = 0, delai = 4000, minuterie = null, premier = true;
+
+    function montrerErreur(texte) { erreur.textContent = texte || ''; erreur.hidden = !texte; }
+    function enBas() { return liste.scrollHeight - liste.scrollTop - liste.clientHeight < 60; }
+    function retirer(id) {
+      var bloc = document.getElementById('wb-msg-' + id);
+      if (bloc) { bloc.remove(); }
+    }
+
+    function ajouter(m) {
+      if (m.id > dernier) { dernier = m.id; }
+      if (document.getElementById('wb-msg-' + m.id)) { return; }
+      vide.hidden = true;
+      var bloc = document.createElement('div');
+      bloc.id = 'wb-msg-' + m.id;
+      bloc.className = 'rounded-xl px-3 py-2 ' + (m.animateur ? 'bg-amber-400/15 ring-1 ring-amber-300/30' : 'bg-white/[0.06]');
+      var tete = document.createElement('p');
+      tete.className = 'flex items-center gap-2 text-xs';
+      var nom = document.createElement('span');
+      nom.className = 'font-bold ' + (m.animateur ? 'text-amber-200' : 'text-sky-200');
+      nom.textContent = m.nom + (m.animateur ? ' · Animateur' : '');
+      var heure = document.createElement('span');
+      heure.className = 'text-slate-500';
+      heure.textContent = m.heure;
+      tete.appendChild(nom);
+      tete.appendChild(heure);
+      if (animateur) {
+        var masquer = document.createElement('button');
+        masquer.type = 'button';
+        masquer.className = 'ml-auto text-slate-400 hover:text-rose-300';
+        masquer.textContent = 'Masquer';
+        masquer.addEventListener('click', function () {
+          var donnees = new FormData();
+          donnees.append('csrfmiddlewaretoken', form.querySelector('[name=csrfmiddlewaretoken]').value);
+          fetch(boite.dataset.masquer.replace('/0/', '/' + m.id + '/'), { method: 'POST', body: donnees, credentials: 'same-origin' })
+            .then(function (r) { if (r.ok) { retirer(m.id); } });
+        });
+        tete.appendChild(masquer);
+      }
+      var texte = document.createElement('p');
+      texte.className = 'mt-0.5 text-slate-100 break-words';
+      texte.textContent = m.texte;
+      bloc.appendChild(tete);
+      bloc.appendChild(texte);
+      liste.appendChild(bloc);
+    }
+
+    function relever() {
+      clearTimeout(minuterie);
+      fetch(boite.dataset.url + '?apres=' + dernier, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { if (!r.ok) { throw new Error(String(r.status)); } return r.json(); })
+        .then(function (data) {
+          var suivre = premier || enBas();
+          data.messages.forEach(ajouter);
+          (data.masques || []).forEach(retirer);
+          if (suivre) { liste.scrollTop = liste.scrollHeight; }
+          premier = false;
+          if (!data.ouvert) {
+            champ.disabled = true;
+            champ.placeholder = 'Le chat est fermé : la séance est terminée.';
+          }
+          delai = document.hidden ? 15000 : 4000;
+        })
+        .catch(function () { delai = Math.min(delai * 2, 30000); })
+        .then(function () { minuterie = setTimeout(relever, delai); });
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!champ.value.trim()) { return; }
+      var bouton = form.querySelector('button');
+      bouton.disabled = true;
+      fetch(boite.dataset.envoi, { method: 'POST', body: new FormData(form), credentials: 'same-origin' })
+        .then(function (r) { return r.json().then(function (data) { return { ok: r.ok, data: data }; }); })
+        .then(function (rep) {
+          if (!rep.ok) { montrerErreur(rep.data.erreur || 'Message non envoyé, réessayez.'); return; }
+          montrerErreur('');
+          champ.value = '';
+          ajouter(rep.data.message);
+          liste.scrollTop = liste.scrollHeight;
+        })
+        .catch(function () { montrerErreur('Connexion perdue : message non envoyé, réessayez.'); })
+        .then(function () { bouton.disabled = false; champ.focus(); });
+    });
+
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) { relever(); } });
+    relever();
+  })();
+</script>
 {% endwith %}
 {% endblock %}

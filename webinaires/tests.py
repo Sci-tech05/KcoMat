@@ -13,7 +13,7 @@ from django.utils import timezone
 from notifications.models import AbonnementPush, NotificationPush
 
 from .catalogue import CATALOGUE, charger_catalogue
-from .models import ParticipationWebinaire, Webinaire
+from .models import MessageChat, ParticipationWebinaire, Webinaire
 from .rappels import envoyer_rappels_dus, verifier_rappels
 
 PUSH = dict(VAPID_PUBLIC_KEY='cle-publique', VAPID_PRIVATE_KEY='cle-privee', PUSH_ASYNC=False,
@@ -171,7 +171,8 @@ class ParcoursTests(TestCase):
         self.client.force_login(self.user)
         r = self.client.get(reverse('webinaires:salle', args=[w.slug]))
         self.assertContains(r, 'player.twitch.tv/?channel=kcomat_live&parent=testserver')
-        self.assertContains(r, 'twitch.tv/embed/kcomat_live/chat?parent=testserver')
+        self.assertContains(r, 'id="wb-chat"')   # chat du site, pas celui de Twitch (compte Twitch exigé)
+        self.assertNotContains(r, 'twitch.tv/embed')
         self.assertNotContains(r, 'youtube-nocookie.com/embed')
         self.assertIn('https://player.twitch.tv', r['Content-Security-Policy'])
 
@@ -184,7 +185,7 @@ class ParcoursTests(TestCase):
         self.client.force_login(self.user)
         r = self.client.get(reverse('webinaires:salle', args=[w.slug]))
         self.assertContains(r, 'youtube-nocookie.com/embed/AbCdEfGhI_0')
-        self.assertContains(r, 'live_chat?v=AbCdEfGhI_0&embed_domain=testserver')
+        self.assertNotContains(r, 'live_chat')
         self.assertIsNotNone(ParticipationWebinaire.objects.get(webinaire=w, utilisateur=self.user).rejoint_le)
 
     def test_attestation_pour_les_presents_apres_la_fin(self, webpush):
@@ -385,3 +386,58 @@ class AttestationPayanteTests(TestCase):
         Webinaire.objects.filter(pk=self.w.pk).update(prix_attestation=0)
         r = self.client.get(reverse('webinaires:attestation', args=[self.w.slug]))
         self.assertEqual(r['Content-Type'], 'application/pdf')
+
+
+@override_settings(**PUSH)
+class ChatTests(TestCase):
+    def setUp(self):
+        cache.clear()
+        self.w = creer_webinaire(timedelta(minutes=5))
+        self.user = User.objects.create_user('awa', 'awa@example.com', 'pw-awa-12345')
+        ParticipationWebinaire.objects.create(webinaire=self.w, utilisateur=self.user, prenom='Awa', nom='Dossou',
+                                              email='awa@example.com')
+        self.lire = reverse('webinaires:chat_messages', args=[self.w.slug])
+        self.envoyer = reverse('webinaires:chat_envoyer', args=[self.w.slug])
+
+    def test_un_inscrit_ecrit_et_lit_sans_autre_compte(self):
+        self.client.force_login(self.user)
+        r = self.client.post(self.envoyer, {'texte': '  Bonjour   <b>tous</b> '})
+        self.assertEqual(r.status_code, 200)
+        message = MessageChat.objects.get()
+        self.assertEqual((message.nom, message.texte, message.animateur), ('Awa Dossou', 'Bonjour <b>tous</b>', False))
+        data = self.client.get(self.lire).json()
+        self.assertEqual([m['texte'] for m in data['messages']], ['Bonjour <b>tous</b>'])
+        self.assertTrue(data['ouvert'])
+        self.assertEqual(self.client.get(self.lire, {'apres': message.pk}).json()['messages'], [])
+
+    def test_envois_trop_rapproches_refuses(self):
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(self.envoyer, {'texte': 'Un'}).status_code, 200)
+        self.assertEqual(self.client.post(self.envoyer, {'texte': 'Deux'}).status_code, 429)
+        self.assertEqual(self.client.post(self.envoyer, {'texte': '   '}).status_code, 400)
+
+    def test_non_inscrit_refuse(self):
+        self.client.force_login(User.objects.create_user('kofi', 'kofi@example.com', 'x'))
+        self.assertEqual(self.client.get(self.lire).status_code, 403)
+        self.assertEqual(self.client.post(self.envoyer, {'texte': 'Salut'}).status_code, 403)
+
+    def test_chat_ferme_apres_la_seance(self):
+        self.w.date_debut = timezone.now() - timedelta(hours=3)
+        self.w.date_fin = timezone.now() - timedelta(hours=2)
+        self.w.save()
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(self.envoyer, {'texte': 'Trop tard'}).status_code, 400)
+        self.assertFalse(self.client.get(self.lire).json()['ouvert'])
+
+    def test_l_animateur_masque_un_message(self):
+        m1 = MessageChat.objects.create(webinaire=self.w, auteur=self.user, nom='Awa Dossou', texte='Pub')
+        m2 = MessageChat.objects.create(webinaire=self.w, auteur=self.user, nom='Awa Dossou', texte='Question')
+        masquer = reverse('webinaires:chat_masquer', args=[self.w.slug, m1.pk])
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.post(masquer).status_code, 403)
+        admin = User.objects.create_user('admin', 'admin@example.com', 'x', is_staff=True)
+        self.client.force_login(admin)
+        self.assertEqual(self.client.post(masquer).status_code, 200)
+        self.client.force_login(self.user)
+        self.assertEqual([m['texte'] for m in self.client.get(self.lire).json()['messages']], ['Question'])
+        self.assertEqual(self.client.get(self.lire, {'apres': m2.pk}).json()['masques'], [m1.pk])
