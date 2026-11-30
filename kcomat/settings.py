@@ -129,6 +129,7 @@ LOCAL_APPS = [
     'partenariats',
     'notifications',
     'webinaires',
+    'guides',
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -378,6 +379,8 @@ JAZZMIN_SETTINGS = {
         'core',
         'formations',
         'boutique',
+        'guides',
+        'webinaires',
         'services',
         'projets',
         'carrieres',
@@ -401,6 +404,8 @@ JAZZMIN_SETTINGS = {
         'formations.formation': 'fas fa-graduation-cap',
         'formations.inscription': 'fas fa-user-plus',
         'formations.paiementformation': 'fas fa-money-bill-wave',
+        'formations.formateur': 'fas fa-chalkboard-teacher',
+        'formations.attestationformateur': 'fas fa-award',
         'boutique': 'fas fa-store',
         'boutique.categorieproduit': 'fas fa-tags',
         'boutique.produit': 'fas fa-microchip',
@@ -424,6 +429,10 @@ JAZZMIN_SETTINGS = {
         'webinaires': 'fas fa-video',
         'webinaires.webinaire': 'fas fa-video',
         'webinaires.participationwebinaire': 'fas fa-user-check',
+        'webinaires.messagechat': 'fas fa-comments',
+        'guides': 'fas fa-book-open',
+        'guides.guide': 'fas fa-file-pdf',
+        'guides.achatguide': 'fas fa-receipt',
     },
     # Icône par défaut
     'default_icon_parents': 'fas fa-chevron-circle-right',

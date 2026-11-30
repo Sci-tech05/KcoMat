@@ -246,6 +246,34 @@
         </div>
         {% endif %}
 
+        <!-- Mes guides -->
+        {% if mes_guides %}
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+          <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+            <div class="flex items-center gap-2">
+              <div class="w-8 h-8 rounded-lg bg-cyan-100 flex items-center justify-center">{% include 'partials/icon.html' with name='file' class='w-4 h-4 text-cyan-700' stroke='2' %}</div>
+              <h2 class="font-bold text-gray-900">Mes guides</h2>
+              <span class="bg-cyan-100 text-cyan-800 text-xs font-bold px-2 py-0.5 rounded-full">{{ mes_guides|length }}</span>
+            </div>
+            <a href="{% url 'guides:liste' %}" class="text-xs font-semibold text-blue-600 hover:text-blue-800 transition-colors">Tous les guides →</a>
+          </div>
+          <div class="divide-y divide-gray-50">
+            {% for g in mes_guides %}
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-6 py-4">
+              <a href="{% url 'guides:detail' g.slug %}" class="min-w-0 flex-1 group">
+                <span class="block font-semibold text-gray-900 text-sm truncate group-hover:text-blue-700">{{ g.titre }}</span>
+                <span class="block text-xs text-gray-400 mt-0.5">{{ g.formats }}{% if g.nb_pages %} · {{ g.nb_pages }} pages{% endif %}</span>
+              </a>
+              <div class="flex flex-shrink-0 gap-2">
+                {% if g.fichier_pdf %}<a href="{% url 'guides:telecharger' g.slug %}" class="wb-btn wb-btn--primary wb-btn--sm">{% include 'partials/icon.html' with name='download' class='w-4 h-4' stroke='2' %}PDF</a>{% endif %}
+                {% if g.lien_video %}<a href="{{ g.lien_video }}" target="_blank" rel="noopener noreferrer" class="wb-btn wb-btn--ghost wb-btn--sm">{% include 'partials/icon.html' with name='play' class='w-4 h-4' stroke='2' %}Vidéo</a>{% endif %}
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+
         <!-- Mes formations -->
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">

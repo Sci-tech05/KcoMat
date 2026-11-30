@@ -50,6 +50,7 @@ urlpatterns = [
     path('formations/', include('formations.urls', namespace='formations')),
     path('webinaires/', include('webinaires.urls', namespace='webinaires')),
     path('boutique/', include('boutique.urls', namespace='boutique')),
+    path('guides/', include('guides.urls', namespace='guides')),
     path('services/', include('services.urls', namespace='services')),
     path('projets/', include('projets.urls', namespace='projets')),
     path('carrieres/', include('carrieres.urls', namespace='carrieres')),

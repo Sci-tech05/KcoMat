@@ -212,7 +212,23 @@ class AttestationFormateurAdmin(admin.ModelAdmin):
         return reponse_zip([(nom_fichier_formateur(a), pdf_formateur(a)) for a in attestations],
                            f"KcoMat_attestations_formateurs_{timezone.localdate():%Y-%m-%d}")
 
-    @admin.action(description="Envoyer les attestations sélectionnées par e-mail aux formateurs")
+    def save_model(self, request, obj, form, change):
+        """Dès que l'attestation est complète, elle part au formateur (une seule fois ; l'action permet de renvoyer)."""
+        super().save_model(request, obj, form, change)
+        if obj.envoyee_le:
+            return
+        if not obj.formateur.email:
+            self.message_user(request, f"Attestation non envoyée : {obj.formateur} n'a pas d'adresse e-mail. "
+                                       "Ajoutez-la dans sa fiche formateur puis utilisez l'action « Envoyer ».",
+                              messages.WARNING)
+            return
+        envoyees, echecs = envoyer_lot([obj], envoyer_formateur)
+        if envoyees:
+            obj.refresh_from_db(fields=['envoyee_le'])
+            self.message_user(request, f"Attestation envoyée par e-mail à {obj.formateur.email}.", messages.SUCCESS)
+        _bilan_envoi(self, request, 0, echecs, 0, '')
+
+    @admin.action(description="Envoyer (ou renvoyer) les attestations sélectionnées par e-mail aux formateurs")
     def envoyer(self, request, queryset):
         avec_email = queryset.select_related('formateur', 'formation').exclude(formateur__email='')
         sans_email = queryset.filter(formateur__email='').count()

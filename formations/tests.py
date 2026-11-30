@@ -308,6 +308,33 @@ class AttestationsTests(TestCase):
         self.assertContains(verif, 'Koffi AGBO')
         self.assertContains(verif, '40 h')
 
+    def test_attestation_formateur_envoyee_des_l_enregistrement(self):
+        from django.core import mail
+        from formations.models import AttestationFormateur
+        donnees = {'formateur': self.formateur.pk, 'formation': self.formation.pk, 'session_debut': '2026-11-02',
+                   'session_fin': '2026-11-14', 'volume_horaire': 40, 'nb_apprenants': 12, 'delivree_le': '2026-11-15'}
+        ajout = reverse('admin:formations_attestationformateur_add')
+        r = self.client.post(ajout, donnees, follow=True)
+        self.assertContains(r, 'Attestation envoyée par e-mail à koffi@example.com')
+        self.assertEqual(mail.outbox[0].to, ['koffi@example.com'])
+        self.assertEqual(mail.outbox[0].attachments[0][2], 'application/pdf')
+        a = AttestationFormateur.objects.get()
+        self.assertIsNotNone(a.envoyee_le)
+        # une modification ne renvoie pas le mail
+        self.client.post(reverse('admin:formations_attestationformateur_change', args=[a.pk]), donnees)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_attestation_formateur_sans_email_signalee(self):
+        from django.core import mail
+        self.formateur.email = ''
+        self.formateur.save()
+        r = self.client.post(reverse('admin:formations_attestationformateur_add'),
+                             {'formateur': self.formateur.pk, 'formation': self.formation.pk,
+                              'session_debut': '2026-11-02', 'session_fin': '2026-11-14', 'delivree_le': '2026-11-15'},
+                             follow=True)
+        self.assertContains(r, "pas d&#x27;adresse e-mail")
+        self.assertEqual(mail.outbox, [])
+
 
 @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
 class PaiementFormationDeuxTranchesTests(TestCase):

@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load humanize kcomat_tags %}
+
+{% block title %}{{ guide.titre }} — Guide PDF KcoMat{% endblock %}
+{% block meta_description %}{{ guide.accroche }}{% endblock %}
+{% block og_image %}{% if guide.couverture %}{{ SITE_URL }}{{ guide.couverture|og_image }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block structured_data %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Product",
+  "name": "{{ guide.titre|escapejs }}",
+  "description": "{{ guide.accroche|escapejs }}",
+  {% if guide.couverture %}"image": "{{ SITE_URL }}{{ guide.couverture|og_image }}",{% endif %}
+  "brand": {"@type": "Brand", "name": "KcoMat"},
+  "offers": {"@type": "Offer", "price": "{{ guide.prix }}", "priceCurrency": "XOF", "url": "{{ CANONICAL_URL }}", "availability": "https://schema.org/InStock"}
+}
+</script>
+{% endblock %}
+
+{% block content %}
+{% with g=guide %}
+<!-- ===== HÉROS ===== -->
+<section class="hx py-12 sm:py-16" style="--hx-a:#06B6D4;--hx-b:#0A84FF;--hx-c:#22D3EE">
+  {% include 'partials/hero_fx.html' %}
+  <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <a href="{% url 'guides:liste' %}" class="inline-flex items-center gap-2 text-sky-300 hover:text-sky-200 text-sm mb-8 transition-colors group">
+      {% include 'partials/icon.html' with name='chevron-right' class='w-4 h-4 rotate-180 transition-transform group-hover:-translate-x-0.5' stroke='2.25' %}
+      Tous les guides
+    </a>
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_20rem] items-center">
+      <div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="wb-pill wb-pill--glass">{% include 'partials/icon.html' with name='file' class='w-3.5 h-3.5' stroke='2' %}Guide {{ g.formats }}</span>
+          <span class="wb-pill wb-pill--glass">Niveau {{ g.niveau_libelle|lower }}</span>
+          {% if not g.actif %}<span class="wb-pill" style="background:#FBBF24;color:#1F1300">Non publié</span>{% endif %}
+        </div>
+        <h1 class="hx-title mt-5 text-3xl sm:text-4xl lg:text-5xl">{{ g.titre }}</h1>
+        <p class="hx-lead mt-5 text-lg max-w-2xl">{{ g.accroche }}</p>
+        <div class="mt-7 flex flex-wrap gap-3">
+          {% if g.carte %}<span class="hx-chip">{% include 'partials/icon.html' with name='cpu' class='w-4 h-4 text-sky-300' stroke='2' %}{{ g.carte }}</span>{% endif %}
+          {% if g.nb_pages %}<span class="hx-chip">{% include 'partials/icon.html' with name='file' class='w-4 h-4 text-sky-300' stroke='2' %}{{ g.nb_pages }} pages</span>{% endif %}
+          {% if g.lien_video %}<span class="hx-chip">{% include 'partials/icon.html' with name='video' class='w-4 h-4 text-sky-300' stroke='2' %}Vidéo incluse</span>{% endif %}
+          <span class="hx-chip">{% include 'partials/icon.html' with name='download' class='w-4 h-4 text-sky-300' stroke='2' %}Téléchargement immédiat</span>
+        </div>
+      </div>
+      <div class="mx-auto w-56 sm:w-64 lg:w-full overflow-hidden rounded-2xl border border-white/10 shadow-2xl shadow-black/50 rotate-1">
+        {% include 'guides/_couverture.html' with largeur=800 %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CONTENU ===== -->
+<section class="py-12 sm:py-16 bg-slate-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] items-start">
+
+    <div class="grid grid-cols-1 gap-8 min-w-0 order-2 lg:order-1">
+      <div class="wb-panel p-6 sm:p-8">
+        <h2 class="text-xl font-black text-slate-900">À propos de ce guide</h2>
+        <div class="wb-prose mt-4 text-[15px] leading-relaxed text-slate-600">
+          {% for p in g.paragraphes %}<p>{{ p|linebreaksbr }}</p>{% endfor %}
+        </div>
+      </div>
+
+      {% if g.sommaire_list %}
+      <div class="wb-panel p-6 sm:p-8">
+        <h2 class="text-xl font-black text-slate-900">Contenu du guide</h2>
+        <ol class="mt-5 grid gap-3 sm:grid-cols-2">
+          {% for ch in g.sommaire_list %}
+          <li class="flex items-start gap-3"><span class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-black text-blue-700">{{ forloop.counter }}</span><span class="pt-1 text-sm text-slate-700">{{ ch }}</span></li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% endif %}
+
+      {% if g.apercu %}
+      <div class="wb-panel p-6 sm:p-8">
+        <h2 class="text-xl font-black text-slate-900">Aperçu</h2>
+        <p class="mt-1 text-sm text-slate-500">Une page intérieure du guide.</p>
+        <img src="{{ g.apercu|webp:1000 }}" alt="Aperçu d'une page du guide {{ g.titre }}" loading="lazy" decoding="async"
+             class="mt-5 w-full max-w-xl mx-auto rounded-xl border border-slate-200 shadow-lg">
+      </div>
+      {% endif %}
+
+      {% if composants %}
+      <div class="wb-panel p-6 sm:p-8">
+        <h2 class="text-xl font-black text-slate-900">Le matériel du guide</h2>
+        <p class="mt-1 text-sm text-slate-500">Disponible dans la boutique KcoMat, livré partout au Bénin.</p>
+        <ul class="mt-5 grid gap-3 sm:grid-cols-2">
+          {% for p in composants %}
+          <li class="flex items-center gap-3 rounded-2xl border border-slate-200 p-3">
+            <a href="{% url 'boutique:detail' p.slug %}" class="flex h-14 w-14 flex-shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white border border-slate-100">
+              {% if p.image %}<img src="{{ p.image|webp:200 }}" alt="" loading="lazy" class="h-full w-full object-contain p-1">{% else %}{% include 'partials/icon.html' with name='cpu' class='w-6 h-6 text-slate-400' %}{% endif %}
+            </a>
+            <div class="min-w-0 flex-1">
+              <a href="{% url 'boutique:detail' p.slug %}" class="block truncate text-sm font-bold text-slate-900 hover:text-blue-700">{{ p.nom }}</a>
+              <p class="text-sm font-black text-green-600">{{ p.prix|intcomma }} <span class="text-xs font-normal text-slate-400">FCFA</span></p>
+            </div>
+            {% if p.en_stock %}
+            <form method="post" action="{% url 'boutique:ajouter' p.slug %}" hx-post="{% url 'boutique:ajouter' p.slug %}" hx-target="#cart-badge" hx-swap="outerHTML">
+              {% csrf_token %}<input type="hidden" name="quantite" value="1">
+              <button type="submit" class="rounded-xl bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700">+ Panier</button>
+            </form>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Panneau d'achat -->
+    <aside id="acheter" class="order-1 lg:order-2 lg:sticky lg:top-24 scroll-mt-24">
+      <div class="wb-panel p-6 grid gap-5">
+        {% if acces %}
+          <div class="rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-800">
+            <p class="font-bold">{% if user.is_staff and not g.gratuit %}Accès équipe KcoMat{% elif g.gratuit %}Guide gratuit{% else %}Vous avez acheté ce guide{% endif %}</p>
+            <p class="mt-1">Il reste disponible ici à tout moment, une fois connecté(e).</p>
+          </div>
+          {% if g.fichier_pdf %}
+          <a href="{% url 'guides:telecharger' g.slug %}" class="wb-btn wb-btn--primary wb-btn--block">{% include 'partials/icon.html' with name='download' class='w-5 h-5' stroke='2' %}Télécharger le PDF</a>
+          {% endif %}
+          {% if g.lien_video %}
+          <a href="{{ g.lien_video }}" target="_blank" rel="noopener noreferrer" class="wb-btn wb-btn--ghost wb-btn--block">{% include 'partials/icon.html' with name='play' class='w-5 h-5' stroke='2' %}Regarder la vidéo</a>
+          {% endif %}
+        {% else %}
+          <div>
+            <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Prix</p>
+            <p class="mt-1 text-4xl font-black text-slate-900">{{ g.prix|intcomma }} <span class="text-base font-semibold text-slate-400">FCFA</span></p>
+          </div>
+          <ul class="grid gap-2 text-sm text-slate-600">
+            {% if g.fichier_pdf %}<li class="wb-check"><span class="wb-check__ico">{% include 'partials/icon.html' with name='check' class='w-4 h-4' stroke='2.5' %}</span><span>Guide PDF{% if g.nb_pages %} de {{ g.nb_pages }} pages{% endif %}, en couleur</span></li>{% endif %}
+            {% if g.lien_video %}<li class="wb-check"><span class="wb-check__ico">{% include 'partials/icon.html' with name='check' class='w-4 h-4' stroke='2.5' %}</span><span>Vidéo de démonstration</span></li>{% endif %}
+            <li class="wb-check"><span class="wb-check__ico">{% include 'partials/icon.html' with name='check' class='w-4 h-4' stroke='2.5' %}</span><span>Accès à vie depuis votre compte</span></li>
+            <li class="wb-check"><span class="wb-check__ico">{% include 'partials/icon.html' with name='check' class='w-4 h-4' stroke='2.5' %}</span><span>Envoyé aussi par e-mail, avec facture</span></li>
+          </ul>
+          {% if user.is_authenticated %}
+          <a href="{% url 'guides:acheter' g.slug %}" class="wb-btn wb-btn--primary wb-btn--block">{% include 'partials/icon.html' with name='wallet' class='w-5 h-5' stroke='2' %}Acheter — {{ g.prix|intcomma }} FCFA</a>
+          {% else %}
+          <a href="{% url 'accounts:connexion' %}?next={{ request.path|urlencode }}" class="wb-btn wb-btn--primary wb-btn--block">Se connecter pour acheter</a>
+          <p class="-mt-2 text-center text-xs text-slate-500">Pas encore de compte ? <a href="{% url 'accounts:inscription' %}?next={{ request.path|urlencode }}" class="font-semibold text-blue-600 hover:underline">Créez-le gratuitement</a> : le guide y restera disponible.</p>
+          {% endif %}
+          <p class="text-center text-xs text-slate-400">Paiement MTN ou Moov Money via FedaPay.</p>
+        {% endif %}
+      </div>
+    </aside>
+  </div>
+</section>
+
+{% if autres %}
+<section class="py-12 sm:py-16 bg-white">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h2 class="text-2xl font-black text-slate-900">Autres guides</h2>
+    <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      {% for g in autres %}{% include 'guides/_carte.html' %}{% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+{% endwith %}
+{% endblock %}

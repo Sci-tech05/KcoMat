@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Guides et tutoriels PDF — ESP32, Arduino, capteurs{% endblock %}
+{% block meta_description %}Guides pratiques KcoMat en PDF : brancher et programmer capteurs et modules sur ESP32 et Arduino, avec schémas de câblage, code commenté et tests. Paiement Mobile Money, téléchargement immédiat.{% endblock %}
+
+{% block content %}
+{% include 'partials/page_hero.html' with crumb='Guides' eyebrow='Guides numériques' icon='file' accent='cyan' title='Guides pratiques' highlight='pas à pas' subtitle="Chaque guide explique un composant de A à Z : fonctionnement, câblage illustré, code commenté, tests et dépannage. Téléchargement immédiat après le paiement." chips='download|Téléchargement immédiat;smartphone|Paiement Mobile Money;code|Code prêt à téléverser' sats='file,code,cpu,wifi,zap,download' %}
+
+<section class="py-14 sm:py-16 bg-slate-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    {% if guides %}
+    <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {% for g in guides %}{% include 'guides/_carte.html' %}{% endfor %}
+    </div>
+    {% else %}
+    <div class="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
+      <h2 class="text-lg font-bold text-slate-900">Les premiers guides arrivent bientôt</h2>
+      <p class="mx-auto mt-1 max-w-md text-sm text-slate-500">Activez les notifications pour être prévenu(e) de leur sortie.</p>
+    </div>
+    {% endif %}
+
+    <div class="mt-12 grid gap-4 sm:grid-cols-3 text-sm text-slate-600">
+      <p class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5">{% include 'partials/icon.html' with name='wallet' class='w-5 h-5 flex-shrink-0 text-blue-600' %}<span><strong class="text-slate-900">Paiement sécurisé</strong><br>MTN ou Moov Money via FedaPay, avec facture.</span></p>
+      <p class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5">{% include 'partials/icon.html' with name='download' class='w-5 h-5 flex-shrink-0 text-blue-600' %}<span><strong class="text-slate-900">Accès à vie</strong><br>Le guide reste téléchargeable depuis votre compte, et vous est envoyé par e-mail.</span></p>
+      <p class="flex items-start gap-3 rounded-2xl border border-slate-200 bg-white p-5">{% include 'partials/icon.html' with name='bag' class='w-5 h-5 flex-shrink-0 text-blue-600' %}<span><strong class="text-slate-900">Matériel disponible</strong><br>Les composants de chaque guide sont en vente dans notre boutique.</span></p>
+    </div>
+  </div>
+</section>
+{% endblock %}

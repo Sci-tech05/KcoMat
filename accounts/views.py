@@ -16,6 +16,7 @@ ESSAIS_MAX = 5
 PAUSE_SECONDES = 15 * 60
 from formations.models import Inscription
 from boutique.models import Commande
+from guides.models import Guide
 from webinaires.views import contexte_cartes
 from webinaires.models import Webinaire
 from .models import ProfilUtilisateur
@@ -107,9 +108,11 @@ def dashboard(request):
     commandes = Commande.objects.filter(utilisateur=request.user)[:10]
     mes_webinaires = contexte_cartes(request, list(
         Webinaire.objects.filter(participations__utilisateur=request.user).order_by('-date_debut')[:6]))
+    mes_guides = Guide.objects.filter(achats__utilisateur=request.user, achats__payee_le__isnull=False)
     ctx = {
         'profil': profil,
         'mes_webinaires': mes_webinaires,
+        'mes_guides': mes_guides,
         'inscriptions': inscriptions,
         'commandes': commandes,
         'email_confirme': email_confirme(request.user),

@@ -4,6 +4,7 @@ from django.urls import reverse
 from boutique.models import Produit
 from carrieres.models import Offre
 from formations.models import Formation
+from guides.models import Guide
 from projets.models import Projet
 from services.models import Service
 from webinaires.models import Webinaire
@@ -17,6 +18,7 @@ class PagesSitemap(Sitemap):
         'formations:liste': 0.9,
         'webinaires:liste': 0.9,
         'boutique:liste': 0.8,
+        'guides:liste': 0.8,
         'services:liste': 0.8,
         'projets:liste': 0.7,
         'carrieres:liste': 0.6,
@@ -93,11 +95,21 @@ class WebinaireSitemap(SlugSitemap):
         return obj.updated_at
 
 
+class GuideSitemap(SlugSitemap):
+    model = Guide
+    url_name = 'guides:detail'
+    priority = 0.8
+
+    def lastmod(self, obj):
+        return obj.updated_at
+
+
 SITEMAPS = {
     'pages': PagesSitemap,
     'formations': FormationSitemap,
     'webinaires': WebinaireSitemap,
     'produits': ProduitSitemap,
+    'guides': GuideSitemap,
     'services': ServiceSitemap,
     'projets': ProjetSitemap,
     'offres': OffreSitemap,

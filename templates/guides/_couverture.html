@@ -1,0 +1,16 @@
+{% load kcomat_tags %}{% comment %}Couverture d'un guide (image, ou couverture aux couleurs du niveau). Paramètres : g, largeur{% endcomment %}
+<div class="relative aspect-[3/4] w-full overflow-hidden bg-slate-900" style="{{ g.style_couleurs }}">
+  {% if g.couverture %}
+  <img src="{{ g.couverture|webp:largeur }}" alt="Couverture du guide {{ g.titre }}" loading="lazy" decoding="async" class="h-full w-full object-cover">
+  {% else %}
+  <div class="absolute inset-0" style="background:linear-gradient(150deg,var(--gd-a),var(--gd-b))"></div>
+  <div class="absolute inset-0 opacity-20" style="background-image:radial-gradient(circle at 1px 1px,#fff 1px,transparent 0);background-size:18px 18px"></div>
+  <div class="relative flex h-full flex-col justify-between p-5 text-white">
+    <span class="text-xs font-black uppercase tracking-[0.2em]">Guide KcoMat</span>
+    <div>
+      {% if g.carte %}<span class="text-xs font-bold uppercase tracking-widest text-white/80">{{ g.carte }}</span>{% endif %}
+      <p class="mt-1 text-xl font-black leading-tight">{{ g.titre }}</p>
+    </div>
+  </div>
+  {% endif %}
+</div>
