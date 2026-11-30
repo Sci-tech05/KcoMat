@@ -175,9 +175,7 @@ def salle(request, slug):
         'title': f"En direct — {webinaire.titre}",
         'diffusion': webinaire.diffusion,
         'youtube_id': webinaire.youtube_id,
-        'twitch_chaine': webinaire.twitch_chaine,
-        # les lecteurs et chats intégrés (YouTube, Twitch) n'acceptent que le domaine de la page qui les affiche
-        'domaine': request.get_host().split(':')[0],
+        'meet_url': webinaire.meet_url,
     })
 
 

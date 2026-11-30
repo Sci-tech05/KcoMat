@@ -320,7 +320,6 @@ CSP_DIRECTIVES = {
     'connect-src': ["'self'"],
     'frame-src': [
         'https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://www.tiktok.com',
-        'https://player.twitch.tv', 'https://www.twitch.tv',
         'https://maps.google.com', 'https://www.google.com',
         'https://checkout.fedapay.com', 'https://sandbox-checkout.fedapay.com',
     ],

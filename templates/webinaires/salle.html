@@ -34,33 +34,40 @@
           <a href="https://www.youtube.com/watch?v={{ youtube_id }}" target="_blank" rel="noopener noreferrer" class="wb-btn wb-btn--primary wb-btn--sm">
             {% include 'partials/icon.html' with name='external' class='w-4 h-4' stroke='2' %}Ouvrir sur YouTube
           </a>
-          {% elif diffusion == 'twitch' %}
-          <a href="https://www.twitch.tv/{{ twitch_chaine }}" target="_blank" rel="noopener noreferrer" class="wb-btn wb-btn--primary wb-btn--sm">
-            {% include 'partials/icon.html' with name='external' class='w-4 h-4' stroke='2' %}Ouvrir sur Twitch
-          </a>
           {% endif %}
         </div>
       </div>
     </div>
 
+    {% if diffusion == 'meet' %}
+    {# Meet refuse d'être affiché dans une autre page : la réunion s'ouvre dans un nouvel onglet, avec son propre chat #}
+    <div id="wb-meet" class="mt-5 flex flex-col items-center rounded-3xl border border-white/10 bg-slate-900/60 p-8 sm:p-12 text-center shadow-2xl">
+      <span class="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-400/15 text-emerald-300">{% include 'partials/icon.html' with name='video' class='w-7 h-7' %}</span>
+      <p class="mt-4 text-lg sm:text-xl font-bold text-white">La séance se déroule en visioconférence sur Google Meet</p>
+      <p class="mt-2 max-w-xl text-sm text-slate-300">Cliquez sur le bouton : la réunion s'ouvre dans un nouvel onglet. Gardez cette page ouverte pour revenir facilement à la séance.</p>
+      <a href="{{ meet_url }}" target="_blank" rel="noopener noreferrer" class="wb-btn wb-btn--primary mt-6">
+        {% include 'partials/icon.html' with name='external' class='w-4 h-4' stroke='2' %}Rejoindre la réunion Google Meet
+      </a>
+    </div>
+    <div class="mt-5 grid gap-3 sm:grid-cols-3 text-sm text-slate-300">
+      <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='user-check' class='w-5 h-5 flex-shrink-0 text-emerald-300' %}<span>Votre présence est enregistrée : votre attestation sera téléchargeable sur la page du webinaire dès {{ w.date_fin|date:"H:i" }}.</span></p>
+      <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='message' class='w-5 h-5 flex-shrink-0 text-sky-300' %}<span>Connectez-vous à votre compte Google pour entrer plus vite. Posez vos questions dans le chat de Meet ou en levant la main.</span></p>
+      <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='wifi' class='w-5 h-5 flex-shrink-0 text-amber-300' %}<span>Sur téléphone, l'application Google Meet est demandée. Connexion faible ? Coupez votre caméra pour garder un son fluide.</span></p>
+    </div>
+    {% else %}
     <div class="mt-5 grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
       {% if diffusion %}
       <div id="wb-direct" class="rounded-3xl border border-white/10 bg-slate-900/60 p-2 sm:p-3 shadow-2xl">
         <div class="relative w-full overflow-hidden rounded-2xl bg-slate-950" style="aspect-ratio:16/9">
-          {% if diffusion == 'youtube' %}
           <iframe class="absolute inset-0 h-full w-full" src="https://www.youtube-nocookie.com/embed/{{ youtube_id }}?autoplay=1&rel=0&playsinline=1"
                   title="Direct : {{ w.titre }}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-          {% else %}
-          <iframe class="absolute inset-0 h-full w-full" src="https://player.twitch.tv/?channel={{ twitch_chaine|urlencode }}&parent={{ domaine|urlencode }}&autoplay=true&muted=false"
-                  title="Direct : {{ w.titre }}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>
-          {% endif %}
         </div>
-        <p class="mt-2 px-1 text-xs text-slate-400">Le direct ne démarre pas ? Rechargez la page quelques instants après l'heure de début, ou utilisez « Ouvrir sur {% if diffusion == 'youtube' %}YouTube{% else %}Twitch{% endif %} ».</p>
+        <p class="mt-2 px-1 text-xs text-slate-400">Le direct ne démarre pas ? Rechargez la page quelques instants après l'heure de début, ou utilisez « Ouvrir sur YouTube ».</p>
       </div>
       {% else %}
       <div id="wb-attente" class="flex flex-col justify-center rounded-3xl border border-white/10 bg-slate-900/60 p-8 sm:p-12 text-center shadow-2xl">
         <p class="text-lg sm:text-xl font-bold text-white">Le direct va bientôt commencer</p>
-        <p class="mt-2 text-sm text-slate-300">{% if animateur %}Renseignez le lien du direct YouTube ou de la chaîne Twitch dans l'administration du webinaire : il s'affichera ici pour tous les inscrits.{% else %}Restez sur cette page : le direct apparaîtra dès son lancement. En attendant, vous pouvez écrire dans le chat.{% endif %}</p>
+        <p class="mt-2 text-sm text-slate-300">{% if animateur %}Renseignez le lien du direct YouTube ou de la réunion Google Meet dans l'administration du webinaire : il s'affichera ici pour tous les inscrits.{% else %}Restez sur cette page : le direct apparaîtra dès son lancement. En attendant, vous pouvez écrire dans le chat.{% endif %}</p>
       </div>
       {% endif %}
 
@@ -97,6 +104,7 @@
       <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='message' class='w-5 h-5 flex-shrink-0 text-sky-300' %}<span>Posez vos questions dans le chat de la salle, sans autre compte que celui du site : l'intervenant y répond en fin de séance.</span></p>
       <p class="flex items-start gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-4">{% include 'partials/icon.html' with name='wifi' class='w-5 h-5 flex-shrink-0 text-amber-300' %}<span>Connexion faible ? Baissez la qualité de la vidéo dans le lecteur (roue dentée) pour garder un son fluide.</span></p>
     </div>
+    {% endif %}
   </div>
 </section>
 

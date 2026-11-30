@@ -86,11 +86,13 @@ class WebinaireAdmin(admin.ModelAdmin):
         ('Publication', {'fields': ('actif',)}),
         ('Séance en ligne', {
             'description': "Choisissez UN moyen de diffusion. YouTube : YouTube Studio → Créer → Passer au direct "
-                           "(webcam ou OBS), puis collez le lien du direct. Twitch : lancez le direct sur votre chaîne "
-                           "(Twitch Studio, OBS ou l'application) et collez l'adresse de la chaîne. Les inscrits suivent le "
-                           "direct dans la salle du site, sans limite de nombre ; le lien peut être ajouté au dernier moment, "
-                           "la salle se met à jour toute seule.",
-            'fields': ('youtube_direct', 'twitch_direct', 'salle_animateur', 'rappel_envoye_le'),
+                           "(webcam ou OBS), puis collez le lien du direct ; les inscrits le suivent dans la salle du site, "
+                           "sans limite de nombre, et posent leurs questions dans le chat de la salle. Google Meet : créez "
+                           "la réunion (meet.google.com → Nouvelle réunion → Planifier dans Google Agenda) et collez son "
+                           "lien ; la salle du site affiche alors un bouton qui ouvre Meet (100 participants et 60 min "
+                           "avec un compte gratuit). Le lien peut être ajouté au dernier moment, la salle se met à jour "
+                           "toute seule.",
+            'fields': ('youtube_direct', 'meet_lien', 'salle_animateur', 'rappel_envoye_le'),
         }),
     )
     inlines = [ParticipationInline]
@@ -130,7 +132,7 @@ class WebinaireAdmin(admin.ModelAdmin):
     def salle_animateur(self, obj):
         if not obj.pk:
             return "Enregistrez le webinaire pour créer la salle."
-        diffusion = {'youtube': 'Direct YouTube', 'twitch': f"Direct Twitch ({obj.twitch_chaine})"}.get(
+        diffusion = {'youtube': 'Direct YouTube', 'meet': f"Google Meet ({obj.meet_url})"}.get(
             obj.diffusion, 'Aucun direct renseigné pour le moment')
         return format_html('<a class="btn btn-sm btn-primary" href="{}" target="_blank">Voir la salle</a>'
                            '<span style="margin-left:.6rem;color:#64748B">{}</span>',

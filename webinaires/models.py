@@ -19,8 +19,8 @@ PROLONGATION_SALLE = timedelta(minutes=30)  # la salle reste ouverte si la séan
 YOUTUBE_ID = re.compile(r'[A-Za-z0-9_-]{11}')
 YOUTUBE_LIEN = re.compile(r'(?:youtube(?:-nocookie)?\.com/(?:watch\?(?:.*&)?v=|live/|embed/|shorts/)|youtu\.be/)'
                           r'([A-Za-z0-9_-]{11})')
-TWITCH_CHAINE = re.compile(r'[A-Za-z0-9_]{3,25}')
-TWITCH_LIEN = re.compile(r'^(?:https?://)?(?:www\.|m\.)?twitch\.tv/([A-Za-z0-9_]{3,25})/?(?:[?#].*)?$', re.IGNORECASE)
+MEET_CODE = re.compile(r'[a-z]{3}-[a-z]{4}-[a-z]{3}')
+MEET_LIEN = re.compile(r'^(?:https?://)?meet\.google\.com/([a-z]{3}-[a-z]{4}-[a-z]{3})/?(?:[?#].*)?$', re.IGNORECASE)
 
 # Thème : libellé, icône (partials/icon.html), dégradé de la couverture
 THEMES = {
@@ -77,10 +77,10 @@ class Webinaire(models.Model):
         "Direct YouTube", max_length=200, blank=True,
         help_text="Lien du direct YouTube (youtube.com/live/…, youtu.be/…, watch?v=…). Les inscrits le suivent dans la "
                   "salle du site, sans limite de nombre.")
-    twitch_direct = models.CharField(
-        "Direct Twitch", max_length=200, blank=True,
-        help_text="À la place de YouTube : lien de votre chaîne Twitch (https://www.twitch.tv/nomdelachaine) ou son nom. "
-                  "Le direct de la chaîne est diffusé dans la salle du site.")
+    meet_lien = models.CharField(
+        "Réunion Google Meet", max_length=200, blank=True,
+        help_text="À la place de YouTube : lien de la réunion (https://meet.google.com/abc-defg-hij). Il n'est montré "
+                  "qu'aux inscrits, dans la salle du site, et Meet s'ouvre dans un nouvel onglet.")
     rappel_envoye_le = models.DateTimeField("Rappel envoyé le", null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -110,12 +110,12 @@ class Webinaire(models.Model):
         if self.youtube_direct and not self.youtube_id:
             raise ValidationError({'youtube_direct': "Lien YouTube non reconnu : copiez l'adresse du direct "
                                                      "(par exemple https://youtube.com/live/XXXXXXXXXXX)."})
-        if self.twitch_direct and not self.twitch_chaine:
-            raise ValidationError({'twitch_direct': "Lien Twitch non reconnu : indiquez l'adresse de la chaîne "
-                                                    "(par exemple https://www.twitch.tv/nomdelachaine)."})
-        if self.youtube_direct and self.twitch_direct:
-            raise ValidationError({'twitch_direct': "Choisissez un seul moyen de diffusion : videz le champ YouTube "
-                                                    "ou le champ Twitch."})
+        if self.meet_lien and not self.meet_url:
+            raise ValidationError({'meet_lien': "Lien Google Meet non reconnu : copiez l'adresse de la réunion "
+                                                "(par exemple https://meet.google.com/abc-defg-hij)."})
+        if self.youtube_direct and self.meet_lien:
+            raise ValidationError({'meet_lien': "Choisissez un seul moyen de diffusion : videz le champ YouTube "
+                                                "ou le champ Google Meet."})
 
     def get_absolute_url(self):
         return reverse('webinaires:detail', args=[self.slug])
@@ -206,23 +206,20 @@ class Webinaire(models.Model):
         return trouve.group(1) if trouve else ''
 
     @property
-    def twitch_chaine(self):
-        """Nom de la chaîne Twitch, quel que soit le format saisi (lien ou nom seul)."""
-        valeur = (self.twitch_direct or '').strip().lstrip('@')
-        if TWITCH_CHAINE.fullmatch(valeur):
-            return valeur.lower()
-        trouve = TWITCH_LIEN.match(valeur)
-        if trouve and trouve.group(1).lower() not in ('videos', 'directory', 'search', 'settings', 'p'):
-            return trouve.group(1).lower()
-        return ''
+    def meet_url(self):
+        """Adresse propre de la réunion Google Meet, quel que soit le format saisi (lien ou code seul)."""
+        valeur = (self.meet_lien or '').strip()
+        trouve = MEET_LIEN.match(valeur)
+        code = trouve.group(1) if trouve else (valeur if MEET_CODE.fullmatch(valeur.lower()) else '')
+        return f"https://meet.google.com/{code.lower()}" if code else ''
 
     @property
     def diffusion(self):
-        """'youtube', 'twitch' ou '' (direct pas encore renseigné)."""
+        """'youtube', 'meet' ou '' (direct pas encore renseigné)."""
         if self.youtube_id:
             return 'youtube'
-        if self.twitch_chaine:
-            return 'twitch'
+        if self.meet_url:
+            return 'meet'
         return ''
 
 

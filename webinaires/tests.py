@@ -52,18 +52,20 @@ class CalendrierTests(TestCase):
         w.youtube_direct = 'https://exemple.com/video'
         self.assertEqual(w.youtube_id, '')
 
-    def test_chaine_twitch_quel_que_soit_le_format(self):
+    def test_lien_meet_quel_que_soit_le_format(self):
         w = creer_webinaire(timedelta(days=1))
-        for lien in ('https://www.twitch.tv/KcoMat_Live', 'twitch.tv/kcomat_live/', 'https://m.twitch.tv/kcomat_live?x=1',
-                     'kcomat_live', '@KcoMat_Live'):
-            w.twitch_direct = lien
-            self.assertEqual(w.twitch_chaine, 'kcomat_live', lien)
-        for invalide in ('https://www.twitch.tv/videos/123', 'https://exemple.com/kcomat'):
-            w.twitch_direct = invalide
-            self.assertEqual(w.twitch_chaine, '', invalide)
+        for lien in ('https://meet.google.com/abc-defg-hij', 'meet.google.com/ABC-DEFG-HIJ/',
+                     'https://meet.google.com/abc-defg-hij?authuser=0&hs=122', ' abc-defg-hij '):
+            w.meet_lien = lien
+            self.assertEqual(w.meet_url, 'https://meet.google.com/abc-defg-hij', lien)
+            self.assertEqual(w.diffusion, 'meet')
+        for invalide in ('https://meet.google.com/landing', 'https://exemple.com/abc-defg-hij',
+                         'https://meet.google.com.exemple.com/abc-defg-hij'):
+            w.meet_lien = invalide
+            self.assertEqual(w.meet_url, '', invalide)
             with self.assertRaises(ValidationError):
                 w.full_clean()
-        w.twitch_direct, w.youtube_direct = 'kcomat_live', 'https://youtu.be/AbCdEfGhI_0'
+        w.meet_lien, w.youtube_direct = 'abc-defg-hij', 'https://youtu.be/AbCdEfGhI_0'
         with self.assertRaises(ValidationError):   # un seul moyen de diffusion
             w.full_clean()
         with self.assertRaises(ValidationError):
@@ -164,17 +166,19 @@ class ParcoursTests(TestCase):
         self.assertNotContains(r, 'framatalk')
         self.assertIsNotNone(ParticipationWebinaire.objects.get(webinaire=w, utilisateur=self.user).rejoint_le)
 
-    def test_salle_avec_direct_twitch(self, webpush):
-        w = creer_webinaire(timedelta(minutes=5), twitch_direct='https://www.twitch.tv/kcomat_live')
+    def test_salle_avec_reunion_meet(self, webpush):
+        w = creer_webinaire(timedelta(minutes=5), meet_lien='https://meet.google.com/abc-defg-hij?authuser=0')
         ParticipationWebinaire.objects.create(webinaire=w, utilisateur=self.user, prenom='Awa', nom='DOSSOU',
                                               email='awa@example.com')
+        detail = self.client.get(reverse('webinaires:detail', args=[w.slug]))
+        self.assertNotContains(detail, 'meet.google.com')   # lien réservé aux inscrits, dans la salle
         self.client.force_login(self.user)
         r = self.client.get(reverse('webinaires:salle', args=[w.slug]))
-        self.assertContains(r, 'player.twitch.tv/?channel=kcomat_live&parent=testserver')
-        self.assertContains(r, 'id="wb-chat"')   # chat du site, pas celui de Twitch (compte Twitch exigé)
-        self.assertNotContains(r, 'twitch.tv/embed')
+        self.assertContains(r, 'href="https://meet.google.com/abc-defg-hij"')
+        self.assertContains(r, 'target="_blank"')
+        self.assertNotContains(r, 'id="wb-chat"')   # Meet a son propre chat
         self.assertNotContains(r, 'youtube-nocookie.com/embed')
-        self.assertIn('https://player.twitch.tv', r['Content-Security-Policy'])
+        self.assertIsNotNone(ParticipationWebinaire.objects.get(webinaire=w, utilisateur=self.user).rejoint_le)
 
     def test_salle_avec_direct_youtube_sans_limite_de_places(self, webpush):
         # webinaire complet : l'inscrit entre quand même, et suit le direct ; la visio n'est chargée qu'à la demande
