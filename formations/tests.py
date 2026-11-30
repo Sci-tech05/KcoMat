@@ -181,7 +181,15 @@ class InscriptionUniqueTests(TestCase):
                                    email='awa@example.com', telephone='0197000000')
         r = self.client.post(self.url, {**self.data, 'email': 'AWA@example.com'})   # anonyme, même e-mail
         self.assertEqual(r.status_code, 200)
-        self.assertContains(r, 'déjà en cours pour cette adresse e-mail')
+        self.assertContains(r, 'déjà en cours pour cette personne')
+        self.assertEqual(Inscription.objects.count(), 1)
+
+    def test_memes_prenom_et_nom_avec_un_autre_email_refuse(self):
+        Inscription.objects.create(formation=self.formation, utilisateur=self.user, nom='Dossou', prenom='Awa',
+                                   email='awa@example.com', telephone='0197000000')
+        r = self.client.post(self.url, {**self.data, 'prenom': 'AWA', 'nom': 'dossou', 'email': 'autre@example.com'})
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, 'déjà en cours pour cette personne')
         self.assertEqual(Inscription.objects.count(), 1)
 
     def test_reinscription_possible_apres_formation_terminee_ou_annulee(self):

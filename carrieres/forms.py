@@ -1,4 +1,6 @@
 from django import forms
+
+from core.doublons import trouver_doublon
 from .models import Candidature, DOCUMENT_MAX_MB
 
 
@@ -46,14 +48,17 @@ class CandidatureForm(forms.ModelForm):
         else:
             del self.fields['formule']
 
-    def clean_email(self):
-        """Une seule candidature par personne (adresse e-mail) et par offre."""
-        email = (self.cleaned_data.get('email') or '').strip()
-        if self.offre is not None and email:
-            existante = (Candidature.objects.filter(offre=self.offre, email__iexact=email)
-                         .order_by('-created_at').first())
-            if existante:
-                raise forms.ValidationError(
-                    f"Vous avez déjà postulé à cette offre le {existante.created_at:%d/%m/%Y} avec cette adresse e-mail. "
-                    "Notre équipe étudie votre dossier : inutile de postuler à nouveau.")
-        return email
+    def clean(self):
+        """Une seule candidature par personne et par offre (même e-mail, ou mêmes prénom et nom)."""
+        cleaned = super().clean()
+        if self.offre is None:
+            return cleaned
+        existante, critere = trouver_doublon(
+            Candidature.objects.filter(offre=self.offre),
+            cleaned.get('prenom', ''), cleaned.get('nom', ''), cleaned.get('email', ''))
+        if existante:
+            detail = "avec cette adresse e-mail" if critere == 'email' else f"au nom de {existante.nom_complet}"
+            self.add_error('email' if critere == 'email' else 'nom', forms.ValidationError(
+                f"Une candidature à cette offre a déjà été envoyée {detail} le {existante.created_at:%d/%m/%Y}. "
+                "Notre équipe étudie le dossier : inutile de postuler à nouveau."))
+        return cleaned

@@ -10,6 +10,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from core.doublons import trouver_doublon
+
 from .attestation import reponse_pdf
 from .forms import InscriptionWebinaireForm
 from .models import ParticipationWebinaire, Webinaire
@@ -77,6 +79,18 @@ def detail(request, slug):
     })
 
 
+def _doublon(webinaire, user, prenom, nom):
+    """Message d'erreur si cette personne (même e-mail, ou mêmes prénom et nom) est déjà inscrite
+    avec un autre compte, sinon ''."""
+    existante, critere = trouver_doublon(
+        ParticipationWebinaire.objects.filter(webinaire=webinaire).exclude(utilisateur=user), prenom, nom, user.email)
+    if not existante:
+        return ''
+    detail = "avec cette adresse e-mail" if critere == 'email' else f"au nom de {existante.nom_complet}"
+    return (f"Une place est déjà réservée pour ce webinaire {detail}. Une même personne ne peut s'inscrire "
+            "qu'une fois : connectez-vous avec le compte utilisé lors de l'inscription, ou contactez-nous.")
+
+
 def _creer_participation(webinaire, user, prenom, nom):
     try:
         participation, cree = ParticipationWebinaire.objects.get_or_create(
@@ -111,6 +125,10 @@ def inscrire(request, slug):
     if not form.is_valid():
         messages.error(request, "Indiquez votre prénom et votre nom : ils figureront sur votre attestation.")
         return redirect(f"{page}#reserver")
+    doublon = _doublon(webinaire, request.user, form.cleaned_data['prenom'], form.cleaned_data['nom'])
+    if doublon:
+        messages.error(request, doublon)
+        return redirect(page)
     participation, cree = _creer_participation(webinaire, request.user, form.cleaned_data['prenom'], form.cleaned_data['nom'])
     if cree and participation.email:
         confirmer_en_tache_de_fond(participation)
@@ -141,6 +159,10 @@ def salle(request, slug):
         if not (request.user.first_name and request.user.last_name):
             messages.info(request, "Indiquez votre prénom et votre nom (pour votre attestation), puis entrez dans la salle.")
             return redirect(f"{page}#reserver")
+        doublon = _doublon(webinaire, request.user, request.user.first_name, request.user.last_name)
+        if doublon:
+            messages.error(request, doublon)
+            return redirect(page)
         participation, _ = _creer_participation(webinaire, request.user, request.user.first_name, request.user.last_name)
     if participation and participation.rejoint_le is None:
         ParticipationWebinaire.objects.filter(pk=participation.pk, rejoint_le__isnull=True).update(rejoint_le=timezone.now())

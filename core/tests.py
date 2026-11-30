@@ -514,3 +514,12 @@ class RenvoiCode2FATests(TestCase):
             self.client.post(self.url, {'code': '000000'})
         self.client.get(self.url + '?resend=1')                    # refusé (délai) : pas de nouveau code
         self.assertEqual(self.client.session.get('admin_2fa_attempts'), 5)
+
+
+class DoublonsTests(TestCase):
+    def test_cle_nom_ignore_accents_casse_espaces_et_ordre(self):
+        from core.doublons import cle_nom
+        self.assertEqual(cle_nom('Awa', 'DOSSOU'), cle_nom(' dossou ', 'Àwa'))
+        self.assertEqual(cle_nom('Jean-Marc', 'Hounkpè'), cle_nom('jean marc', 'HOUNKPE'))
+        self.assertNotEqual(cle_nom('Awa', 'Dossou'), cle_nom('Awa', 'Dossa'))
+        self.assertEqual(cle_nom('', ''), '')

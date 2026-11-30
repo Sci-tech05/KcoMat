@@ -242,18 +242,17 @@ class Inscription(RelancePaiementMixin):
     STATUTS_PAYES = ('complet', 'termine')
 
     @classmethod
-    def inscription_en_cours(cls, formation, utilisateur=None, email=''):
-        """Inscription active (non terminée, non annulée) de cette personne à cette formation, ou None."""
-        from django.db.models import Q
-        critere = Q()
+    def inscription_en_cours(cls, formation, utilisateur=None, email='', prenom='', nom=''):
+        """Inscription active (non terminée, non annulée) de cette personne à cette formation, ou None.
+
+        Même personne = même compte, même adresse e-mail ou mêmes prénom et nom (core.doublons)."""
+        from core.doublons import trouver_doublon
+        actives = cls.objects.filter(formation=formation, statut__in=cls.STATUTS_ACTIFS).order_by('-created_at')
         if utilisateur is not None and utilisateur.is_authenticated:
-            critere |= Q(utilisateur=utilisateur)
-        if email:
-            critere |= Q(email__iexact=email.strip())
-        if not critere:
-            return None
-        return (cls.objects.filter(critere, formation=formation, statut__in=cls.STATUTS_ACTIFS)
-                .order_by('-created_at').first())
+            existante = actives.filter(utilisateur=utilisateur).first()
+            if existante:
+                return existante
+        return trouver_doublon(actives, prenom, nom, email)[0]
 
     @property
     def nom_complet(self):

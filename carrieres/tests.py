@@ -297,17 +297,24 @@ class CandidatureUniqueTests(TestCase):
         self._media = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self._media, ignore_errors=True)
 
-    def postuler(self, offre, email):
+    def postuler(self, offre, email, prenom='Awa', nom='Dossou'):
         with override_settings(MEDIA_ROOT=self._media, DOCUMENTS_PRIVES_ROOT=self._media), self.captureOnCommitCallbacks(execute=True):
             return self.client.post(reverse('carrieres:detail', args=[offre.slug]), {
-                'prenom': 'Awa', 'nom': 'Dossou', 'email': email, 'telephone': '0197000000', 'cv': fichier()})
+                'prenom': prenom, 'nom': nom, 'email': email, 'telephone': '0197000000', 'cv': fichier()})
 
     def test_une_seule_candidature_par_offre(self):
         self.assertEqual(self.postuler(self.offre, 'awa@example.com').status_code, 302)
         r = self.postuler(self.offre, 'AWA@Example.com')
-        self.assertContains(r, 'déjà postulé à cette offre')
+        self.assertContains(r, 'déjà été envoyée avec cette adresse e-mail')
         self.assertEqual(Candidature.objects.filter(offre=self.offre).count(), 1)
         self.assertEqual(self.postuler(self.autre, 'awa@example.com').status_code, 302)   # autre offre : autorisé
+
+    def test_memes_prenom_et_nom_avec_un_autre_email_refuse(self):
+        self.assertEqual(self.postuler(self.offre, 'awa@example.com').status_code, 302)
+        r = self.postuler(self.offre, 'autre@example.com', prenom='DOSSOU', nom='Àwa')   # accents, ordre, majuscules
+        self.assertContains(r, 'déjà été envoyée au nom de Awa Dossou')
+        self.assertEqual(Candidature.objects.filter(offre=self.offre).count(), 1)
+        self.assertEqual(self.postuler(self.offre, 'kofi@example.com', prenom='Kofi').status_code, 302)  # autre personne
 
 
 @override_settings(MEDIA_ROOT=TEMP_MEDIA, DOCUMENTS_PRIVES_ROOT=TEMP_MEDIA, EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')

@@ -404,13 +404,15 @@ def detail_formation(request, slug):
         inscription_existante = Inscription.inscription_en_cours(formation, utilisateur=request.user)
     if request.method == 'POST' and form.is_valid():
         existante = inscription_existante or Inscription.inscription_en_cours(
-            formation, utilisateur=request.user, email=form.cleaned_data.get('email', ''))
+            formation, utilisateur=request.user, email=form.cleaned_data.get('email', ''),
+            prenom=form.cleaned_data.get('prenom', ''), nom=form.cleaned_data.get('nom', ''))
         if existante:
             if _peut_acceder(request, existante):
                 messages.info(request, "Vous êtes déjà inscrit(e) à cette formation : poursuivez votre inscription.")
                 return redirect(_etape_suivante(request, existante))
-            form.add_error('email', "Une inscription à cette formation est déjà en cours pour cette adresse e-mail. "
-                                    "Connectez-vous à votre compte pour la poursuivre, ou contactez-nous.")
+            form.add_error(None, "Une inscription à cette formation est déjà en cours pour cette personne "
+                                 "(même adresse e-mail, ou mêmes prénom et nom). "
+                                 "Connectez-vous au compte utilisé pour la poursuivre, ou contactez-nous.")
     if request.method == 'POST' and form.is_valid():
         inscription = form.save(commit=False)
         inscription.formation = formation

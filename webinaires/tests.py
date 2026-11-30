@@ -125,6 +125,27 @@ class ParcoursTests(TestCase):
         self.client.post(reverse('webinaires:inscrire', args=[w.slug]), {'prenom': 'Awa', 'nom': 'Dossou'})
         self.assertEqual(w.participations.count(), 1)
 
+    def test_meme_personne_avec_un_autre_compte_refusee(self, webpush):
+        w = creer_webinaire(timedelta(days=2))
+        ParticipationWebinaire.objects.create(webinaire=w, utilisateur=self.user, prenom='Awa', nom='Dossou',
+                                              email=self.user.email)
+        url = reverse('webinaires:inscrire', args=[w.slug])
+        # même prénom et nom (casse, accents, ordre) avec un autre compte
+        autre = User.objects.create_user('awa2', 'awa.autre@example.com', 'x')
+        self.client.force_login(autre)
+        r = self.client.post(url, {'prenom': 'DOSSOU', 'nom': 'Àwa'}, follow=True)
+        self.assertContains(r, 'déjà réservée pour ce webinaire au nom de Awa Dossou')
+        # même e-mail (en majuscules) avec un autre compte
+        meme_mail = User.objects.create_user('awa3', self.user.email.upper(), 'x')
+        self.client.force_login(meme_mail)
+        r = self.client.post(url, {'prenom': 'Kofi', 'nom': 'Mensah'}, follow=True)
+        self.assertContains(r, 'déjà réservée pour ce webinaire avec cette adresse e-mail')
+        self.assertEqual(w.participations.count(), 1)
+        # une autre personne s'inscrit normalement
+        self.client.force_login(User.objects.create_user('kofi', 'kofi@example.com', 'x'))
+        self.client.post(url, {'prenom': 'Kofi', 'nom': 'Mensah'})
+        self.assertEqual(w.participations.count(), 2)
+
     def test_salle_fermee_avant_10_min_puis_presence_enregistree(self, webpush):
         w = creer_webinaire(timedelta(hours=1))
         self.client.force_login(self.user)
