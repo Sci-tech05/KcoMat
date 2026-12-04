@@ -100,9 +100,9 @@ def _envoyer_en_tache_de_fond(notification_id):
 
 
 def planifier(notification):
-    """Envoie après validation de la transaction ; en tâche de fond sauf si PUSH_ASYNC=False (tests)."""
+    """Envoie après validation de la transaction ; en tâche de fond seulement si PUSH_ASYNC=True."""
     def lancer():
-        if getattr(settings, 'PUSH_ASYNC', True):
+        if getattr(settings, 'PUSH_ASYNC', False):
             threading.Thread(target=_envoyer_en_tache_de_fond, args=(notification.pk,), daemon=True).start()
         else:
             envoyer(notification)

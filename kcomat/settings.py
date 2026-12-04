@@ -517,7 +517,10 @@ JITSI_BASE_URL = JITSI_BASE_URL.rstrip('/') if JITSI_BASE_URL else ''
 VAPID_PUBLIC_KEY = env_value('VAPID_PUBLIC_KEY', default='')
 VAPID_PRIVATE_KEY = env_value('VAPID_PRIVATE_KEY', default='')
 VAPID_CLAIM_EMAIL = env_value('VAPID_CLAIM_EMAIL', default='kcomat0@gmail.com')
-PUSH_ASYNC = env_bool('PUSH_ASYNC', default=True)  # envoi en tâche de fond après publication
+# Envois (push, e-mails, relances) en tâche de fond. Désactivé par défaut : sous uWSGI (PythonAnywhere)
+# les threads partagent la connexion SQLite de la requête et la ferment en pleine page
+# (« Cannot operate on a closed database »). Ne l'activer qu'avec un serveur qui gère les threads.
+PUSH_ASYNC = env_bool('PUSH_ASYNC', default=False)
 # Relances de paiement par e-mail déclenchées au fil des visites (désactivées pendant les tests ;
 # la commande « envoyer_relances_paiement » reste utilisable partout)
 RELANCES_AU_FIL_DES_VISITES = env_bool('RELANCES_AU_FIL_DES_VISITES', default='test' not in sys.argv[1:2])

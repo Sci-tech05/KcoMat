@@ -95,7 +95,7 @@ def _confirmer_sans_erreur(participation):
 
 def confirmer_en_tache_de_fond(participation):
     """L'envoi SMTP peut prendre plusieurs secondes : il ne doit pas bloquer la réponse à l'inscrit."""
-    if getattr(settings, 'PUSH_ASYNC', True):
+    if getattr(settings, 'PUSH_ASYNC', False):
         threading.Thread(target=_confirmer_sans_erreur, args=(participation,), daemon=True).start()
     else:
         _confirmer_sans_erreur(participation)
@@ -182,7 +182,7 @@ def verifier_rappels():
     except Exception:          # base pas encore migrée, etc. : ne jamais casser une page
         logger.exception("Vérification des rappels de webinaires impossible")
         return
-    if getattr(settings, 'PUSH_ASYNC', True):
+    if getattr(settings, 'PUSH_ASYNC', False):
         threading.Thread(target=_en_tache_de_fond, daemon=True).start()
     else:
         envoyer_rappels_dus()

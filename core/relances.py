@@ -224,7 +224,10 @@ def verifier_relances():
     except Exception:          # table du cache absente (createcachetable oublié) : ne jamais casser une page
         logger.exception("Cache indisponible : relances de paiement ignorées (lancez « manage.py createcachetable »)")
         return
-    if getattr(settings, 'PUSH_ASYNC', True):
+    if getattr(settings, 'PUSH_ASYNC', False):
         threading.Thread(target=_en_tache_de_fond, daemon=True).start()
     else:
-        _en_tache_de_fond()
+        try:
+            envoyer_relances()
+        except Exception:
+            logger.exception("Relances de paiement impossibles")
