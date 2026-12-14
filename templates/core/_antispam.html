@@ -1,0 +1,14 @@
+{% comment %}
+Champs anti-spam (core.antispam.AntiSpamMixin) : à inclure dans le <form>, juste après le csrf_token.
+Passer sans_erreurs=1 si le gabarit affiche déjà form.non_field_errors.
+{% endcomment %}
+<div class="kx-piege" aria-hidden="true">
+  <label for="{{ form.kx_site.id_for_label }}">{{ form.kx_site.label }}</label>
+  {{ form.kx_site }}
+</div>
+{{ form.kx_jeton }}
+{% if form.non_field_errors and not sans_erreurs %}
+<div class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+  {% for erreur in form.non_field_errors %}<p>{{ erreur }}</p>{% endfor %}
+</div>
+{% endif %}

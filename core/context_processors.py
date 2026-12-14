@@ -13,6 +13,9 @@ def site_context(request):
         'CANONICAL_URL': f"{site_url}{request.path}",
         'VAPID_PUBLIC_KEY': settings.VAPID_PUBLIC_KEY,
         'GOOGLE_LOGIN_ACTIVE': settings.GOOGLE_LOGIN_ACTIVE,
+        'ANALYTICS_ACTIF': settings.ANALYTICS_ACTIF,
+        'ANALYTICS_SCRIPT_URL': settings.ANALYTICS_SCRIPT_URL,
+        'ANALYTICS_WEBSITE_ID': settings.ANALYTICS_WEBSITE_ID,
         # Après création de compte : ouvre automatiquement la proposition de notifications
         'PROPOSER_NOTIFICATIONS': request.session.pop('proposer_notifications', False) if hasattr(request, 'session') else False,
     }

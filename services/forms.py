@@ -1,8 +1,11 @@
 from django import forms
+from core.antispam import AntiSpamMixin
 from .models import DemandeService
 
 
-class DemandeServiceForm(forms.ModelForm):
+class DemandeServiceForm(AntiSpamMixin, forms.ModelForm):
+    antispam_nom = 'service'
+
     class Meta:
         model = DemandeService
         fields = ['nom', 'email', 'telephone', 'localite', 'description_besoin', 'budget_estime']

@@ -116,6 +116,7 @@
 
                     <form method="post" class="space-y-5">
                         {% csrf_token %}
+                        {% include 'core/_antispam.html' %}
                         <div class="grid sm:grid-cols-2 gap-4">
                             <div>
                                 <label class="form-label" for="{{ form.nom.id_for_label }}">{{ form.nom.label }}</label>

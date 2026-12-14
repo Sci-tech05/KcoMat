@@ -27,6 +27,7 @@ class PagesSitemap(Sitemap):
         'partenariats:index': 0.4,
         'core:confidentialite': 0.2,
         'core:mentions_legales': 0.2,
+        'core:cgv': 0.2,
     }
 
     def items(self):

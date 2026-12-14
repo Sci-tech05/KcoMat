@@ -58,7 +58,7 @@ def a_propos(request):
 
 
 def contact(request):
-    form = ContactForm(request.POST or None)
+    form = ContactForm(request.POST or None, request=request)
     if request.method == 'POST' and form.is_valid():
         msg = form.save()
         notifier_admin(
@@ -75,6 +75,7 @@ def contact(request):
 
 # Pages légales : date à changer à chaque modification du texte
 MISE_A_JOUR_LEGALE = date(2026, 11, 23)
+MISE_A_JOUR_CGV = date(2026, 12, 14)
 
 SOMMAIRE_CONFIDENTIALITE = [
     ('responsable', 'Responsable du traitement'),
@@ -118,6 +119,28 @@ def mentions_legales(request):
         'sommaire': SOMMAIRE_MENTIONS,
         'mise_a_jour': MISE_A_JOUR_LEGALE,
         'directeur_publication': settings.KCOMAT_INFO.get('directeur_publication', ''),
+    })
+
+
+SOMMAIRE_CGV = [
+    ('objet', "Objet et champ d'application"),
+    ('prix', 'Prix'),
+    ('commande', 'Commande'),
+    ('paiement', 'Paiement'),
+    ('livraison', 'Livraison et retrait'),
+    ('formations', 'Formations et webinaires'),
+    ('services', 'Services et accompagnement'),
+    ('retours', 'Retours et remboursements'),
+    ('garantie', 'Responsabilité'),
+    ('litiges', 'Réclamations et droit applicable'),
+]
+
+
+def cgv(request):
+    return render(request, 'core/cgv.html', {
+        'title': 'Conditions générales de vente',
+        'sommaire': SOMMAIRE_CGV,
+        'mise_a_jour': MISE_A_JOUR_CGV,
     })
 
 

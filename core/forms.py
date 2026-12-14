@@ -1,8 +1,11 @@
 from django import forms
+from .antispam import AntiSpamMixin
 from .models import ContactMessage
 
 
-class ContactForm(forms.ModelForm):
+class ContactForm(AntiSpamMixin, forms.ModelForm):
+    antispam_nom = 'contact'
+
     class Meta:
         model = ContactMessage
         fields = ['nom', 'email', 'telephone', 'sujet', 'message']

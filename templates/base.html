@@ -78,6 +78,10 @@
   <meta name="apple-mobile-web-app-title" content="KcoMat" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 
+  {% if ANALYTICS_ACTIF %}
+  <!-- Mesure d'audience anonyme, sans cookies (voir la politique de confidentialité) -->
+  <script defer src="{{ ANALYTICS_SCRIPT_URL }}" data-website-id="{{ ANALYTICS_WEBSITE_ID }}"></script>
+  {% endif %}
   {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-gray-50 text-gray-900 font-sans antialiased" x-data="{ mobileOpen: false }">
@@ -327,7 +331,7 @@
       {% endif %}
 
       <!-- Bottom bar -->
-      <div class="mt-12 pt-8 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-500">
+      <div class="mt-12 pt-8 border-t border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-gray-400">
         <p>© {% now "Y" %} <strong class="text-gray-400">KcoMat</strong> — Lokossa, Bénin. Tous droits réservés.</p>
         <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
           <span class="flex items-center gap-1">
@@ -335,6 +339,7 @@
             Service disponible
           </span>
           <a href="{% url 'core:mentions_legales' %}" class="hover:text-white transition-colors">Mentions légales</a>
+          <a href="{% url 'core:cgv' %}" class="hover:text-white transition-colors">CGV</a>
           <a href="{% url 'core:confidentialite' %}" class="hover:text-white transition-colors">Politique de confidentialité</a>
         </div>
       </div>

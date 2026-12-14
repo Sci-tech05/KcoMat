@@ -121,6 +121,7 @@
 
                     <form method="post" enctype="multipart/form-data" class="space-y-4">
                         {% csrf_token %}
+                        {% include 'core/_antispam.html' %}
 
                         <!-- Nom organisation (obligatoire) -->
                         <div>

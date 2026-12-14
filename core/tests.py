@@ -523,3 +523,68 @@ class DoublonsTests(TestCase):
         self.assertEqual(cle_nom('Jean-Marc', 'Hounkpè'), cle_nom('jean marc', 'HOUNKPE'))
         self.assertNotEqual(cle_nom('Awa', 'Dossou'), cle_nom('Awa', 'Dossa'))
         self.assertEqual(cle_nom('', ''), '')
+
+
+class AntiSpamTests(TestCase):
+    """Champ piège, délai minimal et limite par IP sur les formulaires publics (core.antispam)."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def envoyer(self, jeton=None, **extra):
+        import time
+        from django.core import signing
+        from .antispam import SEL
+        if jeton is None:
+            jeton = signing.dumps(int(time.time()) - 60, salt=SEL)   # formulaire affiché il y a 1 min
+        donnees = {'nom': 'Ama', 'email': 'ama@example.com', 'sujet': 'Devis', 'message': 'Bonjour',
+                   'kx_jeton': jeton, **extra}
+        return self.client.post(reverse('core:contact'), donnees)
+
+    def nb_messages(self):
+        from .models import ContactMessage
+        return ContactMessage.objects.count()
+
+    def test_formulaire_contient_les_champs(self):
+        reponse = self.client.get(reverse('core:contact'))
+        self.assertContains(reponse, 'name="kx_site"')
+        self.assertContains(reponse, 'name="kx_jeton"')
+
+    def test_envoi_normal_accepte(self):
+        with self.settings(ANTISPAM_ACTIF=True):
+            self.assertEqual(self.envoyer().status_code, 302)
+        self.assertEqual(self.nb_messages(), 1)
+
+    def test_champ_piege_rempli_refuse(self):
+        with self.settings(ANTISPAM_ACTIF=True):
+            self.assertEqual(self.envoyer(kx_site='http://spam.example').status_code, 200)
+        self.assertEqual(self.nb_messages(), 0)
+
+    def test_jeton_absent_ou_trop_rapide_refuse(self):
+        import time
+        from django.core import signing
+        from .antispam import SEL
+        with self.settings(ANTISPAM_ACTIF=True):
+            self.envoyer(jeton='')
+            self.envoyer(jeton='falsifie')
+            self.envoyer(jeton=signing.dumps(int(time.time()), salt=SEL))
+        self.assertEqual(self.nb_messages(), 0)
+
+    def test_limite_par_ip(self):
+        with self.settings(ANTISPAM_ACTIF=True, ANTISPAM_MAX_PAR_HEURE=2):
+            for _ in range(4):
+                self.envoyer()
+        self.assertEqual(self.nb_messages(), 2)
+
+
+class PagesLegalesTests(TestCase):
+    def test_cgv_accessible_et_liee(self):
+        self.assertContains(self.client.get(reverse('core:cgv')), 'Conditions générales')
+        self.assertContains(self.client.get('/'), reverse('core:cgv'))
+
+    def test_page_404_noindex_unique(self):
+        reponse = self.client.get('/page-qui-n-existe-pas/')
+        self.assertEqual(reponse.status_code, 404)
+        self.assertContains(reponse, 'content="noindex"', status_code=404)
+        self.assertNotContains(reponse, 'index, follow', status_code=404)

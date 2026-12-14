@@ -65,7 +65,7 @@ def detail_offre(request, slug):
         messages.error(request, "Les candidatures pour cette offre sont closes.")
         return redirect('carrieres:detail', slug=offre.slug)
 
-    form = CandidatureForm(request.POST or None, request.FILES or None, offre=offre)
+    form = CandidatureForm(request.POST or None, request.FILES or None, offre=offre, request=request)
     if request.method == 'POST' and form.is_valid():
         candidature = form.save(commit=False)
         candidature.offre = offre

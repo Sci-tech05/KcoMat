@@ -1,8 +1,11 @@
 from django import forms
+from core.antispam import AntiSpamMixin
 from .models import DemandePartenariat
 
 
-class DemandePartenariatForm(forms.ModelForm):
+class DemandePartenariatForm(AntiSpamMixin, forms.ModelForm):
+    antispam_nom = 'partenariat'
+
     class Meta:
         model = DemandePartenariat
         fields = [

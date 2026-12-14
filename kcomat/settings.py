@@ -81,10 +81,10 @@ X_FRAME_OPTIONS = 'DENY'
 CSRF_TRUSTED_ORIGINS = env_list('CSRF_TRUSTED_ORIGINS', default='https://kcomat0.pythonanywhere.com')
 
 # HTTPS : actif par défaut en production, désactivé en local (runserver/test).
-# La redirection HTTP -> HTTPS est à activer de préférence via "Force HTTPS"
-# dans l'onglet Web de PythonAnywhere (ou SECURE_SSL_REDIRECT=True).
+# Redirection HTTP -> HTTPS faite par Django (en-tête X-Forwarded-Proto de PythonAnywhere) ;
+# cocher aussi « Force HTTPS » dans l'onglet Web de PythonAnywhere. SECURE_SSL_REDIRECT=False pour la couper.
 _https_default = not DEBUG and not IS_LOCAL_COMMAND
-SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', default=False)
+SECURE_SSL_REDIRECT = env_bool('SECURE_SSL_REDIRECT', default=_https_default)
 SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', default=_https_default)
 CSRF_COOKIE_SECURE = env_bool('CSRF_COOKIE_SECURE', default=_https_default)
 SECURE_HSTS_SECONDS = config(
@@ -305,6 +305,13 @@ ADMIN_2FA_MAX_ATTEMPTS = config('ADMIN_2FA_MAX_ATTEMPTS', default=5, cast=int)
 ADMIN_2FA_RESEND_COOLDOWN_SECONDS = config('ADMIN_2FA_RESEND_COOLDOWN_SECONDS', default=60, cast=int)
 ADMIN_2FA_MAX_CODES_PER_HOUR = config('ADMIN_2FA_MAX_CODES_PER_HOUR', default=6, cast=int)
 
+# Anti-spam des formulaires publics (core.antispam) : champ piège, délai minimal, limite par IP.
+# Désactivé pendant les tests (sauf ceux qui l'activent avec override_settings).
+ANTISPAM_ACTIF = env_bool('ANTISPAM_ACTIF', default='test' not in sys.argv[1:2])
+ANTISPAM_DELAI_MIN = config('ANTISPAM_DELAI_MIN', default=3, cast=int)          # secondes
+ANTISPAM_DUREE_MAX = config('ANTISPAM_DUREE_MAX', default=60 * 60 * 24, cast=int)  # validité du formulaire
+ANTISPAM_MAX_PAR_HEURE = config('ANTISPAM_MAX_PAR_HEURE', default=5, cast=int)  # envois par IP et par formulaire
+
 # Content-Security-Policy (core.middleware.ContentSecurityPolicyMiddleware).
 # 'unsafe-inline' / 'unsafe-eval' restent nécessaires (scripts en ligne des gabarits, Alpine.js),
 # mais seules les origines listées peuvent fournir scripts, cadres et polices.
@@ -332,6 +339,18 @@ CSP_DIRECTIVES = {
     'form-action': ["'self'", 'https://accounts.google.com',
                     'https://checkout.fedapay.com', 'https://sandbox-checkout.fedapay.com'],
 }
+
+# Mesure d'audience sans cookies (Umami, ou tout outil compatible : script + identifiant de site).
+# Vide = aucune mesure. Umami Cloud : ANALYTICS_SCRIPT_URL=https://cloud.umami.is/script.js,
+# ANALYTICS_WEBSITE_ID=<id du site>, ANALYTICS_CONNECT_SRC=https://cloud.umami.is,https://api-gateway.umami.dev
+ANALYTICS_SCRIPT_URL = env_value('ANALYTICS_SCRIPT_URL', default='')
+ANALYTICS_WEBSITE_ID = env_value('ANALYTICS_WEBSITE_ID', default='')
+ANALYTICS_ACTIF = bool(ANALYTICS_SCRIPT_URL and ANALYTICS_WEBSITE_ID)
+if ANALYTICS_ACTIF:
+    from urllib.parse import urlsplit
+    _analytics_origine = '{0.scheme}://{0.netloc}'.format(urlsplit(ANALYTICS_SCRIPT_URL))
+    CSP_DIRECTIVES['script-src'].append(_analytics_origine)
+    CSP_DIRECTIVES['connect-src'] += env_list('ANALYTICS_CONNECT_SRC', default=_analytics_origine)
 
 CRISPY_ALLOWED_TEMPLATE_PACKS = 'tailwind'
 CRISPY_TEMPLATE_PACK = 'tailwind'

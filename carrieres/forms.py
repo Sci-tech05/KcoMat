@@ -1,5 +1,6 @@
 from django import forms
 
+from core.antispam import AntiSpamMixin
 from core.doublons import trouver_doublon
 from .models import Candidature, DOCUMENT_MAX_MB
 
@@ -9,7 +10,9 @@ class MotivationTextarea(forms.Textarea):
     input_type = 'textarea'
 
 
-class CandidatureForm(forms.ModelForm):
+class CandidatureForm(AntiSpamMixin, forms.ModelForm):
+    antispam_nom = 'candidature'
+
     class Meta:
         model = Candidature
         fields = ['formule', 'prenom', 'nom', 'email', 'telephone', 'cv', 'lettre_motivation', 'message']

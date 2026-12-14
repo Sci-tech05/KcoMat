@@ -1,0 +1,106 @@
+{% extends 'core/_page_legale.html' %}
+
+{% block title %}Conditions générales de vente{% endblock %}
+{% block meta_description %}Conditions générales de vente de KcoMat : commandes de composants, inscriptions aux formations, guides PDF, services, prix en FCFA, paiement Mobile Money, livraison, annulation et remboursement.{% endblock %}
+
+{% block hero %}
+{% include 'partials/page_hero.html' with crumb='Conditions générales de vente' eyebrow='Informations légales' icon='file' accent='cyan' title='Conditions générales' highlight='de vente' subtitle="Les règles qui s'appliquent à vos commandes, inscriptions et paiements sur le site." chips="briefcase|Entreprise béninoise;shield|Paiement sécurisé FedaPay;map-pin|Lokossa, Mono" sats='file,shield,briefcase,map-pin,badge-check,cpu' %}
+{% endblock %}
+
+{% block sections %}
+<section id="objet" class="legal-section">
+  <h2><span class="legal-num">01</span>Objet et champ d'application</h2>
+  <div class="legal-body">
+    <p>Les présentes conditions générales de vente (CGV) encadrent toutes les ventes conclues sur le site entre <strong>{{ KCOMAT.name }}</strong> ({{ KCOMAT.forme_juridique }}, RCCM {{ KCOMAT.rccm }}, IFU {{ KCOMAT.ifu }}, {{ KCOMAT.address }}) et toute personne qui y passe commande (« le client ») :</p>
+    <ul>
+      <li>la vente de composants et modules électroniques (boutique) ;</li>
+      <li>les inscriptions aux formations et les attestations de webinaires payantes ;</li>
+      <li>la vente de guides et tutoriels au format PDF ;</li>
+      <li>les services : consultation d'accompagnement de projet, devis et prestations techniques.</li>
+    </ul>
+    <p>Passer commande ou s'inscrire vaut acceptation des présentes CGV dans leur version en ligne au jour de la commande. Les conditions particulières affichées sur la page d'un produit ou d'une prestation complètent ces CGV et priment en cas de différence.</p>
+  </div>
+</section>
+
+<section id="prix" class="legal-section">
+  <h2><span class="legal-num">02</span>Prix</h2>
+  <div class="legal-body">
+    <p>Les prix sont indiqués en <strong>francs CFA (FCFA)</strong>, toutes taxes applicables comprises. Les frais de livraison éventuels sont indiqués avant la validation de la commande.</p>
+    <p>{{ KCOMAT.name }} peut modifier ses prix à tout moment ; le prix appliqué est celui affiché au moment de la commande. En cas d'erreur manifeste d'affichage, nous vous contactons avant toute exécution et vous pouvez annuler sans frais.</p>
+  </div>
+</section>
+
+<section id="commande" class="legal-section">
+  <h2><span class="legal-num">03</span>Commande</h2>
+  <div class="legal-body">
+    <p>La commande n'est enregistrée qu'après la confirmation du paiement. Un récapitulatif et une facture sont alors envoyés à l'adresse e-mail indiquée. Vérifiez vos coordonnées : une adresse ou un numéro erroné peut retarder la livraison.</p>
+    <p>Les produits sont proposés dans la limite des stocks disponibles. Si un article se révèle indisponible après le paiement, nous vous proposons un article équivalent, un délai, ou le remboursement de l'article concerné.</p>
+  </div>
+</section>
+
+<section id="paiement" class="legal-section">
+  <h2><span class="legal-num">04</span>Paiement</h2>
+  <div class="legal-body">
+    <p>Le paiement en ligne s'effectue par Mobile Money (MTN, Moov…) via la plateforme sécurisée <strong>FedaPay</strong>. {{ KCOMAT.name }} n'a jamais accès à vos codes de paiement.</p>
+    <p>Pour certaines formations et offres, le règlement peut se faire en deux fois (acompte puis solde) lorsque cette option est proposée sur la page de paiement. L'accès complet à la prestation et la remise de l'attestation supposent le règlement intégral.</p>
+  </div>
+</section>
+
+<section id="livraison" class="legal-section">
+  <h2><span class="legal-num">05</span>Livraison et retrait</h2>
+  <div class="legal-body">
+    <p>Les composants sont livrés à l'adresse indiquée lors de la commande ou retirés à Lokossa, selon l'option choisie. Le délai et le mode de livraison sont communiqués après la commande ; vous suivez son avancement sur la page de suivi et par e-mail.</p>
+    <p>À la réception, vérifiez l'état du colis. Signalez tout article manquant ou endommagé dans les <strong>48 heures</strong> par WhatsApp ou e-mail, photos à l'appui.</p>
+    <p>Les guides PDF sont disponibles en téléchargement dans votre espace dès la confirmation du paiement.</p>
+  </div>
+</section>
+
+<section id="formations" class="legal-section">
+  <h2><span class="legal-num">06</span>Formations et webinaires</h2>
+  <div class="legal-body">
+    <p>Le programme, la durée, les dates, le lieu ou le mode (présentiel ou en ligne) et le prix de chaque formation figurent sur sa page. L'inscription est confirmée par e-mail après le paiement.</p>
+    <p>Si {{ KCOMAT.name }} annule ou reporte une session, vous choisissez entre une autre session et le <strong>remboursement intégral</strong> des sommes versées.</p>
+    <p>Si vous renoncez à une formation, prévenez-nous au plus tôt : un report sur une session ultérieure vous est proposé en priorité. Les frais d'inscription restent acquis à {{ KCOMAT.name }} ; une fois la formation commencée, les sommes versées ne sont pas remboursées.</p>
+    <p>Les attestations sont délivrées aux participants ayant suivi la formation et réglé l'intégralité du prix. Elles sont vérifiables en ligne.</p>
+  </div>
+</section>
+
+<section id="services" class="legal-section">
+  <h2><span class="legal-num">07</span>Services et accompagnement de projet</h2>
+  <div class="legal-body">
+    <p>La consultation d'accompagnement de projet est payable à la demande ; elle rémunère l'étude de votre projet et n'est pas remboursable une fois la consultation réalisée.</p>
+    <p>Les réalisations et installations font l'objet d'un devis gratuit et préalable. Le devis accepté précise le contenu, le prix, l'acompte éventuel et les délais ; il prime sur les présentes CGV.</p>
+  </div>
+</section>
+
+<section id="retours" class="legal-section">
+  <h2><span class="legal-num">08</span>Retours, échanges et remboursements</h2>
+  <div class="legal-body">
+    <p>Un composant défectueux ou non conforme à la commande est échangé ou remboursé s'il est signalé dans le délai indiqué à l'article 05 et retourné dans son état d'origine.</p>
+    <p>Ne sont ni repris ni remboursés : les composants endommagés par un mauvais branchement ou une mauvaise utilisation (inversion de polarité, surtension, soudure…), et les guides PDF une fois téléchargés.</p>
+    <p>Les remboursements acceptés sont effectués sur le compte Mobile Money ayant servi au paiement, dans un délai de 14 jours.</p>
+  </div>
+</section>
+
+<section id="garantie" class="legal-section">
+  <h2><span class="legal-num">09</span>Responsabilité</h2>
+  <div class="legal-body">
+    <p>Les montages, schémas et codes fournis (projets, formations, guides) ont une vocation pédagogique. Leur mise en œuvre se fait sous la responsabilité du client, en particulier pour tout ce qui touche au réseau électrique 220 V. La responsabilité de {{ KCOMAT.name }} est limitée au montant de la commande concernée.</p>
+  </div>
+</section>
+
+<section id="litiges" class="legal-section">
+  <h2><span class="legal-num">10</span>Réclamations et droit applicable</h2>
+  <div class="legal-body">
+    <p>Toute réclamation peut être adressée à <a href="mailto:{{ KCOMAT.email }}">{{ KCOMAT.email }}</a> ou par WhatsApp au {{ KCOMAT.phone }}. Nous répondons dans les meilleurs délais.</p>
+    <p>Les présentes CGV sont régies par le droit béninois. Une solution amiable est recherchée en priorité ; à défaut, les juridictions compétentes du Bénin sont saisies.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block autre_page %}
+<a href="{% url 'core:mentions_legales' %}" class="mt-6 flex items-center justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-blue-200 hover:shadow-md">
+  <span><span class="block text-xs font-bold uppercase tracking-wider text-slate-400">À lire aussi</span><span class="mt-1 block font-bold text-slate-900">Mentions légales</span></span>
+  {% include 'partials/icon.html' with name='arrow-right' class='w-5 h-5 text-blue-600' %}
+</a>
+{% endblock %}

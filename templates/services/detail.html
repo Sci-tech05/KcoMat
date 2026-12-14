@@ -181,7 +181,8 @@
                     <div class="p-6">
                         <form method="post" class="space-y-4">
                             {% csrf_token %}
-                            {% for field in form %}
+                            {% include 'core/_antispam.html' %}
+                            {% for field in form %}{% if field.name != 'kx_site' and field.name != 'kx_jeton' %}
                             <div>
                                 <label class="form-label" for="{{ field.id_for_label }}">
                                     {{ field.label }}{% if field.field.required %}<span class="text-red-500 ml-0.5">*</span>{% endif %}
@@ -194,7 +195,7 @@
                                 </span>
                                 {% endif %}
                             </div>
-                            {% endfor %}
+                            {% endif %}{% endfor %}
                             <button id="submit-btn" type="submit" class="btn-primary w-full py-3 font-bold text-sm mt-2">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg>
                                 {% if service.est_accompagnement %}Envoyer et payer la consultation ({{ frais_consultation|floatformat:"0g" }} FCFA){% else %}Envoyer la demande{% endif %}

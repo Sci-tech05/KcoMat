@@ -108,7 +108,7 @@
 <section id="cookies" class="legal-section">
   <h2><span class="legal-num">07</span>Cookies et stockage local</h2>
   <div class="legal-body">
-    <p>Le site n'utilise <strong>aucun cookie publicitaire ni outil de mesure d'audience</strong> (pas de Google Analytics, pas de pixel Facebook). Seuls les éléments indispensables à son fonctionnement sont déposés :</p>
+    <p>Le site n'utilise <strong>aucun cookie publicitaire ni de mesure d'audience</strong> (pas de Google Analytics, pas de pixel Facebook). Seuls les éléments indispensables à son fonctionnement sont déposés :</p>
     <div class="overflow-x-auto">
       <table class="legal-table min-w-[520px]">
         <thead><tr><th>Nom</th><th>Rôle</th></tr></thead>
@@ -121,6 +121,7 @@
       </table>
     </div>
     <p>Les contenus de tiers (vidéos YouTube ou TikTok, salle Jitsi, réunion Google Meet, connexion Google) peuvent déposer leurs propres cookies lorsque vous les utilisez. Vous pouvez bloquer ou supprimer les cookies dans les réglages de votre navigateur ; la connexion et le panier ne fonctionneront alors plus.</p>
+    {% if ANALYTICS_ACTIF %}<p><strong>Mesure d'audience.</strong> Pour savoir quelles pages sont consultées, nous utilisons un outil de statistiques <strong>sans cookies</strong> (Umami). Il ne dépose rien sur votre appareil, ne vous suit pas d'un site à l'autre et ne conserve que des données agrégées et anonymes (pages vues, provenance, type d'appareil, pays). Aucun consentement n'est donc demandé.</p>{% endif %}
   </div>
 </section>
 

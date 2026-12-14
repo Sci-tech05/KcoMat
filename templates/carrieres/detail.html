@@ -263,6 +263,7 @@
           {% else %}
           <form method="post" enctype="multipart/form-data" class="space-y-4">
             {% csrf_token %}
+            {% include 'core/_antispam.html' with sans_erreurs=1 %}
             {% if form.non_field_errors %}<div class="rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700 ring-1 ring-rose-100">{{ form.non_field_errors.0 }}</div>{% endif %}
 
             {% if form.formule %}

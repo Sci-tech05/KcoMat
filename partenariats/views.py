@@ -7,7 +7,7 @@ from core.notifications_admin import notifier_admin
 
 def partenariats(request):
     partenaires = Partenaire.objects.filter(actif=True)
-    form = DemandePartenariatForm(request.POST or None, request.FILES or None)
+    form = DemandePartenariatForm(request.POST or None, request.FILES or None, request=request)
     if request.method == 'POST' and form.is_valid():
         demande = form.save()
         notifier_admin(

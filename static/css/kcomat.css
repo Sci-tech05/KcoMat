@@ -1605,3 +1605,6 @@ a.kx-credit-photo:hover { color: #0F172A; text-decoration: underline; }
     z-index: 2; padding: .15rem .45rem; border-radius: .5rem; color: #E2E8F0; background: rgba(2, 6, 23, .55);
 }
 .svc-slide--image h3 { margin-top: 1rem; }
+
+/* Anti-spam : champ piège hors de l'écran (core/_antispam.html), invisible pour les visiteurs */
+.kx-piege { position: absolute !important; left: -10000px !important; top: auto; width: 1px; height: 1px; overflow: hidden; }

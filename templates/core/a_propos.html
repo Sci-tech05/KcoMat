@@ -219,11 +219,13 @@
             {% endwith %}
             {% endfor %}
         </div>
+        {% if user.is_staff %}
         <div class="text-center mt-8 p-6 bg-blue-50 rounded-2xl max-w-2xl mx-auto">
             <p class="text-sm text-gray-600">💡 <strong>Admin :</strong> Ajoutez les membres de l'équipe via <a
-                    href="/admin/core/teammember/" class="text-blue-600 hover:underline">l'espace administration</a>
+                    href="{% url 'admin:core_teammember_changelist' %}" class="text-blue-600 hover:underline">l'espace administration</a>
                 pour les afficher ici avec leurs vraies photos.</p>
         </div>
+        {% endif %}
         {% endif %}
     </div>
 </section>

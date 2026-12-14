@@ -16,7 +16,7 @@ def detail_service(request, slug):
     service = get_object_or_404(Service, slug=slug, actif=True)
     autres_services = Service.objects.filter(actif=True).exclude(slug=slug).order_by('ordre')[:4]
     formulaire = DemandeAccompagnementForm if service.est_accompagnement else DemandeServiceForm
-    form = formulaire(request.POST or None, initial={'service': service})
+    form = formulaire(request.POST or None, initial={'service': service}, request=request)
     if request.method == 'POST' and form.is_valid():
         demande = form.save(commit=False)
         demande.service = service
