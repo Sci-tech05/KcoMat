@@ -79,7 +79,10 @@ fi
 # shellcheck disable=SC1091
 source "$VENV/bin/activate"
 echo "→ Dépendances Python"
-pip install --quiet -r requirements.txt
+# Sans cache : pip garderait sinon une copie de chaque paquet téléchargé dans ~/.cache/pip,
+# qui remplit le quota disque de PythonAnywhere d'un déploiement à l'autre
+rm -rf "$HOME/.cache/pip"
+pip install --quiet --no-cache-dir -r requirements.txt
 echo "→ Migrations de la base"
 python manage.py migrate --noinput
 echo "→ Table du cache partagé (anti-essais de connexion, codes 2FA)"
