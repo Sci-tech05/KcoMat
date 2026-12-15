@@ -17,12 +17,13 @@ from django.db.models import Count, Prefetch, Q
 from django.utils.text import slugify
 from .models import AttestationFormateur, Formation, FormationSessionPassee, Inscription, CategorieFormation
 from core import tranches
+from core.admin_security import staff_verifie
 from core.acces import acces_autorise
 from core.avis import resume as resume_avis
 from core.notifications_admin import notifier_admin
 from .forms import InscriptionForm
 from core.pdf_invoices import build_invoice_response
-from api.fedapay_service import create_fedapay_transaction, verify_fedapay_payment
+from api.fedapay_service import create_fedapay_transaction, verify_fedapay_payment, limite_callbacks
 
 
 logger = logging.getLogger(__name__)
@@ -126,7 +127,7 @@ def _etape_suivante(request, inscription):
 def _check_inscription_access(request, inscription):
     """Seul le proprietaire (compte ou session d'origine) ou le staff accede a l'inscription."""
     user = request.user
-    if user.is_authenticated and (user.is_staff or inscription.utilisateur_id == user.pk):
+    if staff_verifie(request) or (user.is_authenticated and inscription.utilisateur_id == user.pk):
         return
     if inscription.utilisateur_id is None and inscription.pk in request.session.get(SESSION_INSCRIPTIONS_KEY, []):
         return
@@ -597,6 +598,7 @@ def paiement_formation(request, pk):
 
 
 @csrf_exempt
+@limite_callbacks
 def callback_frais(request, pk):
     inscription = get_object_or_404(Inscription.objects.select_related('formation'), pk=pk)
     if request.method == 'GET':
@@ -624,6 +626,7 @@ def callback_frais(request, pk):
 
 
 @csrf_exempt
+@limite_callbacks
 def callback_formation(request, pk):
     inscription = get_object_or_404(Inscription.objects.select_related('formation'), pk=pk)
     if request.method == 'GET':

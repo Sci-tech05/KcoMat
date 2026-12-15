@@ -16,7 +16,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
-from api.fedapay_service import create_fedapay_transaction, verify_fedapay_payment
+from api.fedapay_service import create_fedapay_transaction, verify_fedapay_payment, limite_callbacks
 from core import tranches
 from core.notifications_admin import notifier_admin
 from core.pdf_invoices import build_invoice_response
@@ -170,6 +170,7 @@ def acheter(request, slug):
 
 
 @csrf_exempt
+@limite_callbacks
 def callback(request, pk):
     """Retour navigateur (GET) ou webhook FedaPay (POST) : paiement revérifié auprès de FedaPay."""
     achat = get_object_or_404(AchatGuide.objects.select_related('guide', 'utilisateur'), pk=pk)

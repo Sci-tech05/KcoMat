@@ -64,9 +64,9 @@
   <link rel="stylesheet" href="{% static 'css/app.css' %}" />
   <link rel="stylesheet" href="{% static 'css/kcomat.css' %}" />
 
-  <!-- JS non bloquant -->
-  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
-  <script defer src="https://unpkg.com/htmx.org@1.9.12"></script>
+  <!-- JS non bloquant, servi par le site (static/vendor) : aucun script tiers modifiable à distance -->
+  <script defer src="{% static 'vendor/alpine-3.14.1.min.js' %}"></script>
+  <script defer src="{% static 'vendor/htmx-1.9.12.min.js' %}"></script>
 
   <!-- Favicon -->
   <link rel="icon" type="image/svg+xml" href="{% static 'img/favicon.svg' %}" />

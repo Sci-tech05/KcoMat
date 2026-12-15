@@ -1,4 +1,5 @@
 import json
+from urllib.parse import urlsplit
 
 from django.conf import settings
 from django.http import HttpResponse, JsonResponse
@@ -11,6 +12,25 @@ from django.views.decorators.http import require_POST, require_safe
 from .models import AbonnementPush
 
 PREFERENCES = ('offres', 'formations', 'projets', 'webinaires')
+
+# Services de push des navigateurs (Chrome/Edge/Opera/Samsung, Firefox, Safari, Windows). Le serveur
+# envoie des requêtes à l'adresse de l'abonnement : n'accepter que ces services évite qu'on s'en serve
+# pour lui faire contacter n'importe quel site.
+DOMAINES_PUSH = ('fcm.googleapis.com', 'android.googleapis.com', 'updates.push.services.mozilla.com',
+                 'push.services.mozilla.com', 'web.push.apple.com', 'notify.windows.com')
+
+
+def endpoint_valide(endpoint):
+    if not endpoint.startswith('https://') or len(endpoint) > 1000:
+        return False
+    try:
+        parties = urlsplit(endpoint)
+    except ValueError:
+        return False
+    hote = (parties.hostname or '').lower()
+    if parties.port not in (None, 443) or parties.username or parties.password:
+        return False
+    return any(hote == d or hote.endswith('.' + d) for d in DOMAINES_PUSH)
 
 
 def _appareil(request):
@@ -36,7 +56,7 @@ def abonnement(request):
     subscription = (data or {}).get('subscription') or {}
     endpoint = str(subscription.get('endpoint') or '')
     keys = subscription.get('keys') or {}
-    if not endpoint.startswith('https://') or len(endpoint) > 1000 or not keys.get('p256dh') or not keys.get('auth'):
+    if not endpoint_valide(endpoint) or not keys.get('p256dh') or not keys.get('auth'):
         return JsonResponse({'ok': False, 'error': 'Abonnement invalide.'}, status=400)
 
     preferences = (data or {}).get('preferences') or {}
@@ -106,7 +126,7 @@ def renouvellement(request):
     subscription = data.get('subscription') or {}
     endpoint = str(subscription.get('endpoint') or '')
     keys = subscription.get('keys') or {}
-    if ancien is None or not endpoint.startswith('https://') or len(endpoint) > 1000 or not keys.get('p256dh') or not keys.get('auth'):
+    if ancien is None or not endpoint_valide(endpoint) or not keys.get('p256dh') or not keys.get('auth'):
         return JsonResponse({'ok': False}, status=400)
     AbonnementPush.objects.filter(endpoint=endpoint).exclude(pk=ancien.pk).delete()
     ancien.endpoint, ancien.p256dh, ancien.auth = endpoint, str(keys['p256dh'])[:200], str(keys['auth'])[:100]

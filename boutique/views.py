@@ -15,12 +15,13 @@ from django.views.decorators.http import require_POST
 from django.utils import timezone
 from .models import Produit, CategorieProduit, Panier, PanierItem, Commande, CommandeItem
 from core import tranches
+from core.admin_security import staff_verifie
 from core.acces import acces_autorise
 from core.avis import resume as resume_avis
 from core.notifications_admin import notifier_admin
 from .forms import CommandeForm
 from core.pdf_invoices import build_invoice_response
-from api.fedapay_service import create_fedapay_transaction, verify_fedapay_payment
+from api.fedapay_service import create_fedapay_transaction, verify_fedapay_payment, limite_callbacks
 
 
 logger = logging.getLogger(__name__)
@@ -55,7 +56,7 @@ def _remember_commande(request, commande):
 def _check_commande_access(request, commande):
     """Seul le proprietaire (compte ou session d'origine) ou le staff accede a la commande."""
     user = request.user
-    if user.is_authenticated and (user.is_staff or commande.utilisateur_id == user.pk):
+    if staff_verifie(request) or (user.is_authenticated and commande.utilisateur_id == user.pk):
         return
     if commande.utilisateur_id is None and commande.pk in request.session.get(SESSION_COMMANDES_KEY, []):
         return
@@ -493,6 +494,7 @@ def paiement_commande(request, pk):
 
 
 @csrf_exempt
+@limite_callbacks
 def callback_commande(request, pk):
     commande = get_object_or_404(Commande, pk=pk)
     if request.method == 'GET':
@@ -666,6 +668,7 @@ def paiement_solde_commande(request, pk):
 
 
 @csrf_exempt
+@limite_callbacks
 def callback_solde(request, pk):
     commande = get_object_or_404(Commande, pk=pk)
     if request.method == 'GET':

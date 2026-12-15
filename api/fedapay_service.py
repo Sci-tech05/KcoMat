@@ -1,12 +1,40 @@
 import logging
+from functools import wraps
 from typing import Any
 from urllib.parse import urlparse
 
 import requests
 from django.conf import settings
+from django.core.cache import cache
+from django.http import HttpResponse
 
 
 logger = logging.getLogger(__name__)
+
+
+def limite_callbacks(vue):
+    """Plafonne les appels d'une adresse de retour FedaPay par IP (FEDAPAY_CALLBACKS_PAR_MINUTE).
+
+    Ces adresses sont publiques et chaque appel interroge l'API FedaPay : sans limite, quelques
+    requêtes en boucle suffiraient à occuper tous les processus du site.
+    """
+    @wraps(vue)
+    def enveloppe(request, *args, **kwargs):
+        plafond = int(getattr(settings, 'FEDAPAY_CALLBACKS_PAR_MINUTE', 30))
+        ip = request.META.get('HTTP_X_REAL_IP') or request.META.get('REMOTE_ADDR', '')
+        if ip and plafond > 0:
+            cle = f'kx-callback:{ip}'
+            cache.add(cle, 0, 60)
+            try:
+                appels = cache.incr(cle)
+            except ValueError:
+                cache.set(cle, 1, 60)
+                appels = 1
+            if appels > plafond:
+                logger.warning("Callbacks FedaPay limités pour %s (%s appels/min)", ip, appels)
+                return HttpResponse("Trop de requêtes.", status=429, headers={'Retry-After': '60'})
+        return vue(request, *args, **kwargs)
+    return enveloppe
 
 
 def _fedapay_base_url(environment: str) -> str:
@@ -188,7 +216,8 @@ def fetch_fedapay_transaction(transaction_id) -> dict[str, Any]:
 
     api_key = settings.FEDAPAY_CONFIG.get("api_key", "")
     environment = settings.FEDAPAY_CONFIG.get("environment", "live")
-    timeout_seconds = int(getattr(settings, "FEDAPAY_API_TIMEOUT", 30))
+    # Délai court : un callback lent bloquerait un processus du serveur (saturation possible)
+    timeout_seconds = int(getattr(settings, "FEDAPAY_VERIFY_TIMEOUT", 15))
     if not api_key:
         logger.error("Missing FEDAPAY API key while fetching transaction")
         return {}

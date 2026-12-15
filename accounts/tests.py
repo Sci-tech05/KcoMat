@@ -222,8 +222,10 @@ def connexion_google_simulee(client, email, prenom='Ama', nom='Kossi', uid='1234
     requete.session = SessionStore()
     requete.user = __import__('django.contrib.auth.models', fromlist=['AnonymousUser']).AnonymousUser()
     requete._messages = FallbackStorage(requete)
+    from allauth.socialaccount.adapter import get_adapter as adaptateur_social
     utilisateur = User(email=email, first_name=prenom, last_name=nom)
     sociallogin = SocialLogin(
+        provider=adaptateur_social().get_provider(requete, 'google'),
         user=utilisateur,
         account=SocialAccount(provider='google', uid=uid, extra_data={'email': email}),
         email_addresses=[EmailAddress(email=email, verified=True, primary=True)],

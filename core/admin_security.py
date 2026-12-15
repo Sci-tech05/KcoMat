@@ -58,6 +58,16 @@ def _is_staff_user(user):
     return bool(user and user.is_authenticated and user.is_staff)
 
 
+def staff_verifie(request):
+    """Membre du staff ayant validé le code 2FA de l'admin dans cette session.
+
+    À utiliser pour tout passe-droit staff sur le site public (voir les commandes, inscriptions,
+    demandes des clients) : un mot de passe volé ne suffit pas, il faut aussi le code reçu par e-mail.
+    """
+    user = getattr(request, 'user', None)
+    return _is_staff_user(user) and request.session.get(SESSION_VERIFIED_USER_ID) == user.pk
+
+
 def _safe_next(request, next_url):
     candidate = (next_url or '').strip()
     verify_prefix = _admin_2fa_prefix()

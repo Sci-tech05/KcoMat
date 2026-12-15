@@ -89,7 +89,7 @@ SESSION_COOKIE_SECURE = env_bool('SESSION_COOKIE_SECURE', default=_https_default
 CSRF_COOKIE_SECURE = env_bool('CSRF_COOKIE_SECURE', default=_https_default)
 SECURE_HSTS_SECONDS = config(
     'SECURE_HSTS_SECONDS',
-    default=60 * 60 * 24 * 30 if _https_default else 0,  # 30 jours, à porter à 1 an une fois validé
+    default=60 * 60 * 24 * 365 if _https_default else 0,  # 1 an (HTTPS validé en production)
     cast=int,
 )
 SECURE_HSTS_INCLUDE_SUBDOMAINS = False
@@ -272,10 +272,9 @@ SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = True
 SOCIALACCOUNT_STORE_TOKENS = False             # aucun jeton Google conservé
 SOCIALACCOUNT_ADAPTER = 'accounts.adapters.AdaptateurGoogle'
 ACCOUNT_ADAPTER = 'accounts.adapters.AdaptateurCompte'
-ACCOUNT_AUTHENTICATION_METHOD = 'username_email'
-ACCOUNT_EMAIL_REQUIRED = True
+ACCOUNT_LOGIN_METHODS = {'username', 'email'}
+ACCOUNT_SIGNUP_FIELDS = ['email*', 'username*', 'password1*', 'password2*']   # pseudo créé automatiquement à partir du nom Google
 ACCOUNT_UNIQUE_EMAIL = True
-ACCOUNT_USERNAME_REQUIRED = True               # pseudo créé automatiquement à partir du nom Google
 ACCOUNT_EMAIL_VERIFICATION = 'none'            # Google a déjà vérifié l'adresse
 ACCOUNT_LOGOUT_ON_GET = False
 # Inscription classique : lien de confirmation envoyé par e-mail (accounts.verification).
@@ -314,13 +313,13 @@ ANTISPAM_MAX_PAR_HEURE = config('ANTISPAM_MAX_PAR_HEURE', default=5, cast=int)  
 
 # Content-Security-Policy (core.middleware.ContentSecurityPolicyMiddleware).
 # 'unsafe-inline' / 'unsafe-eval' restent nécessaires (scripts en ligne des gabarits, Alpine.js),
-# mais seules les origines listées peuvent fournir scripts, cadres et polices.
+# mais aucun script ne vient d'un autre site : Alpine et htmx sont servis depuis static/vendor.
 # Les salles Jitsi des formations ajoutent leur propre domaine à la volée (attribut csp_origines de la réponse).
 # CSP_REPORT_ONLY=True : le navigateur signale les blocages dans la console sans rien bloquer.
 CSP_REPORT_ONLY = env_bool('CSP_REPORT_ONLY', default=False)
 CSP_DIRECTIVES = {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
+    'script-src': ["'self'", "'unsafe-inline'", "'unsafe-eval'"],
     'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
     'font-src': ["'self'", 'data:', 'https://fonts.gstatic.com'],
     'img-src': ["'self'", 'data:', 'blob:', 'https:'],
@@ -518,6 +517,9 @@ FEDAPAY_CONFIG = {
     'cancel_url': env_value('FEDAPAY_CANCEL_URL', default=''),
 }
 FEDAPAY_API_TIMEOUT = config('FEDAPAY_API_TIMEOUT', default=60, cast=int)
+# Vérification d'un paiement (callbacks publics) : délai court et nombre d'appels plafonné par IP
+FEDAPAY_VERIFY_TIMEOUT = config('FEDAPAY_VERIFY_TIMEOUT', default=15, cast=int)
+FEDAPAY_CALLBACKS_PAR_MINUTE = config('FEDAPAY_CALLBACKS_PAR_MINUTE', default=30, cast=int)
 
 PAYMENT_CONFIG = {
     'currency': config('PAYMENT_CURRENCY', default='XOF'),

@@ -478,7 +478,15 @@ class EnTeteCSPTests(TestCase):
         csp = self.client.get(reverse('core:accueil'))['Content-Security-Policy']
         self.assertIn("object-src 'none'", csp)
         self.assertIn("frame-ancestors 'none'", csp)
-        self.assertIn('https://cdn.jsdelivr.net', csp)
+        script_src = next(d for d in csp.split('; ') if d.startswith('script-src'))
+        self.assertNotIn('https://', script_src)      # aucun script tiers (Alpine et htmx sont servis par le site)
+
+    def test_scripts_servis_par_le_site(self):
+        page = self.client.get(reverse('core:accueil')).content.decode()
+        self.assertIn('vendor/alpine-3.14.1.min.js', page)
+        self.assertIn('vendor/htmx-1.9.12.min.js', page)
+        self.assertNotIn('unpkg.com', page)
+        self.assertNotIn('cdn.jsdelivr.net', page)
 
     def test_mode_rapport(self):
         with override_settings(CSP_REPORT_ONLY=True):
@@ -588,3 +596,43 @@ class PagesLegalesTests(TestCase):
         self.assertEqual(reponse.status_code, 404)
         self.assertContains(reponse, 'content="noindex"', status_code=404)
         self.assertNotContains(reponse, 'index, follow', status_code=404)
+
+
+class DurcissementSecuriteTests(TestCase):
+    """Passe-droit staff soumis à la 2FA, callbacks FedaPay plafonnés, adresses push restreintes."""
+
+    def setUp(self):
+        cache.clear()
+        self.client_kc = User.objects.create_user('jane', 'jane@example.com', 'pw-jane-12345')
+        self.staff = User.objects.create_user('agent', 'agent@example.com', 'pw-agent-12345', is_staff=True)
+        self.commande = Commande.objects.create(
+            utilisateur=self.client_kc, nom='Doe', prenom='Jane', email='jane@example.com',
+            telephone='0100000000', adresse_livraison='Rue 1', ville='Lokossa', montant_total=5000)
+        self.url = reverse('boutique:suivi_commande', args=[self.commande.pk])
+
+    def test_staff_sans_2fa_ne_voit_pas_les_commandes(self):
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+
+    def test_staff_avec_2fa_voit_les_commandes(self):
+        from core.admin_security import SESSION_VERIFIED_USER_ID
+        self.client.force_login(self.staff)
+        session = self.client.session
+        session[SESSION_VERIFIED_USER_ID] = self.staff.pk
+        session.save()
+        self.assertEqual(self.client.get(self.url).status_code, 200)
+
+    def test_callbacks_plafonnes_par_ip(self):
+        url = reverse('boutique:callback', args=[self.commande.pk])
+        with override_settings(FEDAPAY_CALLBACKS_PAR_MINUTE=3):
+            codes = [self.client.post(url, '{}', content_type='application/json').status_code for _ in range(5)]
+        self.assertEqual(codes, [200, 200, 200, 429, 429])
+
+    def test_adresse_push_hors_services_connus_refusee(self):
+        from notifications.views import endpoint_valide
+        self.assertTrue(endpoint_valide('https://fcm.googleapis.com/fcm/send/abc'))
+        self.assertTrue(endpoint_valide('https://wns2-par02p.notify.windows.com/w/?token=x'))
+        for mauvaise in ('https://exemple-pirate.com/push', 'https://fcm.googleapis.com.pirate.com/x',
+                         'https://fcm.googleapis.com:8443/x', 'http://fcm.googleapis.com/x',
+                         'https://user@fcm.googleapis.com/x'):
+            self.assertFalse(endpoint_valide(mauvaise), mauvaise)
